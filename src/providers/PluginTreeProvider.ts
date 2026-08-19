@@ -150,6 +150,7 @@ export class PluginTreeProvider implements vscode.TreeDataProvider<PluginTreeIte
   private getPluginsForEcosystem(ecosystem: Ecosystem): PluginTreeItem[] {
     return this.plugins
       .filter(p => p.ecosystem === ecosystem)
+      .sort((a, b) => a.config.name.localeCompare(b.config.name))
       .map(plugin => new PluginTreeItem(
         plugin,
         null,
@@ -240,6 +241,8 @@ export class PluginTreeProvider implements vscode.TreeDataProvider<PluginTreeIte
         }
       }
 
+      pluginSkills.sort((a, b) => a.metadata.name.localeCompare(b.metadata.name));
+
       this.plugins.push({
         id: dirName,
         ecosystem: 'gemini',
@@ -304,6 +307,8 @@ export class PluginTreeProvider implements vscode.TreeDataProvider<PluginTreeIte
             });
           }
         }
+
+        pluginSkills.sort((a, b) => a.metadata.name.localeCompare(b.metadata.name));
 
         this.plugins.push({
           id: pluginKey,

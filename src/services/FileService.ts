@@ -32,7 +32,7 @@ export class FileService {
   }
 
   /**
-   * Lista diretórios filhos de um path.
+   * Lista diretórios filhos de um path (em ordem alfabética).
    */
   static async listDirectories(dirPath: string): Promise<string[]> {
     if (!await this.existsAsync(dirPath)) {
@@ -42,11 +42,12 @@ export class FileService {
     const entries = await fs.promises.readdir(dirPath, { withFileTypes: true });
     return entries
       .filter(entry => entry.isDirectory())
-      .map(entry => entry.name);
+      .map(entry => entry.name)
+      .sort((a, b) => a.localeCompare(b));
   }
 
   /**
-   * Lista arquivos em um diretório, opcionalmente filtrados por extensão.
+   * Lista arquivos em um diretório, opcionalmente filtrados por extensão (em ordem alfabética).
    */
   static async listFiles(dirPath: string, extension?: string): Promise<string[]> {
     if (!await this.existsAsync(dirPath)) {
@@ -60,7 +61,8 @@ export class FileService {
         if (extension) {return entry.name.endsWith(extension);}
         return true;
       })
-      .map(entry => entry.name);
+      .map(entry => entry.name)
+      .sort((a, b) => a.localeCompare(b));
   }
 
   /**

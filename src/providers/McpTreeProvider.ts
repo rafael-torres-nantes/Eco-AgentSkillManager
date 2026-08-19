@@ -173,6 +173,7 @@ export class McpTreeProvider implements vscode.TreeDataProvider<McpTreeItem> {
   private getServersForEcosystem(ecosystem: Ecosystem): McpTreeItem[] {
     return this.servers
       .filter(s => s.ecosystem === ecosystem)
+      .sort((a, b) => a.id.localeCompare(b.id))
       .map(server => new McpTreeItem(
         server,
         null,
