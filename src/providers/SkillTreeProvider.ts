@@ -53,7 +53,7 @@ export class SkillTreeItem extends vscode.TreeItem {
       case 'command':
         this.iconPath = this.ecosystem === 'claude' 
           ? new vscode.ThemeIcon('terminal-bash', new vscode.ThemeColor('charts.orange')) 
-          : new vscode.ThemeIcon('terminal', new vscode.ThemeColor('charts.orange'));
+          : new vscode.ThemeIcon('terminal', new vscode.ThemeColor('charts.blue'));
         this.command = {
           command: this.ecosystem === 'claude' ? 'agentSkillManager.runClaude' : 'agentSkillManager.runAgy',
           title: 'Launch Agent'
@@ -178,6 +178,11 @@ export class SkillTreeProvider implements vscode.TreeDataProvider<SkillTreeItem>
       return this.getRootEcosystems();
     }
 
+    if (element.itemType === 'category' && !element.ecosystem) {
+      // This is the Launchers root node
+      return this.getCategoriesForEcosystem(undefined);
+    }
+
     if (element.itemType === 'ecosystem' && element.ecosystem) {
       return this.getCategoriesForEcosystem(element.ecosystem);
     }
@@ -198,50 +203,64 @@ export class SkillTreeProvider implements vscode.TreeDataProvider<SkillTreeItem>
   }
 
   /**
-   * Retorna as raízes: Claude Ecosystem e Gemini Ecosystem.
+   * Retorna as raízes da TreeView.
    */
   private async getRootEcosystems(): Promise<SkillTreeItem[]> {
     await this.loadAllSkills();
-    const ecosystems: SkillTreeItem[] = [];
+    const roots: SkillTreeItem[] = [];
 
-    // Claude
-    ecosystems.push(new SkillTreeItem(
+    // 1. Launchers Root (Fixes horizontal alignment by providing a parent with a twistie)
+    roots.push(new SkillTreeItem(
+      null,
+      '🚀 Launchers',
+      vscode.TreeItemCollapsibleState.Expanded,
+      'category',
+      undefined,
+      undefined
+    ));
+
+    // 2. Claude Ecosystem
+    const claudeItem = new SkillTreeItem(
       null,
       '🤖 Claude Ecosystem',
       vscode.TreeItemCollapsibleState.Expanded,
       'ecosystem',
       undefined,
       'claude'
-    ));
+    );
+    claudeItem.iconPath = new vscode.ThemeIcon('hub', new vscode.ThemeColor('charts.orange'));
+    roots.push(claudeItem);
 
-    // Gemini
-    ecosystems.push(new SkillTreeItem(
+    // 3. Gemini Ecosystem
+    const geminiItem = new SkillTreeItem(
       null,
       '🌌 Gemini Ecosystem',
       vscode.TreeItemCollapsibleState.Expanded,
       'ecosystem',
       undefined,
       'gemini'
-    ));
+    );
+    geminiItem.iconPath = new vscode.ThemeIcon('sparkle', new vscode.ThemeColor('charts.blue'));
+    roots.push(geminiItem);
 
-    return ecosystems;
+    return roots;
   }
 
   /**
-   * Retorna as categorias (User, Builtin) para o ecossistema.
+   * Retorna as categorias para o ecossistema ou launchers.
    */
-  private getCategoriesForEcosystem(ecosystem: Ecosystem): SkillTreeItem[] {
+  private getCategoriesForEcosystem(ecosystem?: Ecosystem): SkillTreeItem[] {
     const categories: SkillTreeItem[] = [];
 
-    // Botão de Launch Dinâmico (Sempre visível no topo da árvore)
-    if (ecosystem === 'claude') {
+    if (!ecosystem) {
+      // It's the Launchers root
       categories.push(new SkillTreeItem(
-        null, '▶ Launch Claude Terminal', vscode.TreeItemCollapsibleState.None, 'command', undefined, 'claude'
+        null, 'Claude Code', vscode.TreeItemCollapsibleState.None, 'command', undefined, 'claude'
       ));
-    } else {
       categories.push(new SkillTreeItem(
-        null, '▶ Launch Agy Terminal', vscode.TreeItemCollapsibleState.None, 'command', undefined, 'gemini'
+        null, 'Antigravity', vscode.TreeItemCollapsibleState.None, 'command', undefined, 'gemini'
       ));
+      return categories;
     }
 
     const ecoSkills = this.skills.filter(s => s.ecosystem === ecosystem);
@@ -256,7 +275,6 @@ export class SkillTreeProvider implements vscode.TreeDataProvider<SkillTreeItem>
       ecosystem
     ));
 
-    // Apenas o Gemini possui "Builtin Skills" implementadas no Antigravity CLI por agora
     if (ecosystem === 'gemini' && ConfigService.showBuiltinSkills) {
       const builtinSkills = ecoSkills.filter(s => s.source === 'builtin');
       if (builtinSkills.length > 0) {
