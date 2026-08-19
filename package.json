@@ -1,0 +1,310 @@
+{
+  "name": "agent-skill-manager",
+  "displayName": "Agent Skill Manager",
+  "description": "Gerencie Skills, MCPs e Plugins do seu ecossistema AI diretamente no VSCode",
+  "version": "0.1.0",
+  "publisher": "rafael-torres-nantes",
+  "author": {
+    "name": "Rafael Torres Nantes"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rafael-torres-nantes/Project-AgentSkillManager"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "ai",
+    "skills",
+    "mcp",
+    "agent",
+    "antigravity",
+    "claude",
+    "gemini"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "agentSkillManager",
+          "title": "Agent Skill Manager",
+          "icon": "resources/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "agentSkillManager": [
+        {
+          "id": "skillsTreeView",
+          "name": "Skills",
+          "visibility": "visible"
+        },
+        {
+          "id": "mcpTreeView",
+          "name": "MCP Servers",
+          "visibility": "visible"
+        },
+        {
+          "id": "pluginsTreeView",
+          "name": "Plugins",
+          "visibility": "visible"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "skillsTreeView",
+        "contents": "Nenhuma skill encontrada.\nVerifique o caminho configurado em Settings.\n[Configurar Paths](command:agentSkillManager.openSettings)"
+      },
+      {
+        "view": "mcpTreeView",
+        "contents": "Nenhum servidor MCP encontrado.\n[Configurar Paths](command:agentSkillManager.openSettings)"
+      },
+      {
+        "view": "pluginsTreeView",
+        "contents": "Nenhum plugin encontrado.\n[Configurar Paths](command:agentSkillManager.openSettings)"
+      }
+    ],
+    "commands": [
+      {
+        "command": "agentSkillManager.refreshAll",
+        "title": "Refresh All",
+        "category": "Agent Skill Manager",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "agentSkillManager.refreshSkills",
+        "title": "Refresh Skills",
+        "category": "Agent Skill Manager",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "agentSkillManager.refreshMcps",
+        "title": "Refresh MCPs",
+        "category": "Agent Skill Manager",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "agentSkillManager.refreshPlugins",
+        "title": "Refresh Plugins",
+        "category": "Agent Skill Manager",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "agentSkillManager.openSkillFile",
+        "title": "Open Skill File",
+        "category": "Agent Skill Manager",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "agentSkillManager.toggleSkill",
+        "title": "Toggle Skill (Enable/Disable)",
+        "category": "Agent Skill Manager",
+        "icon": "$(activate-breakpoints)"
+      },
+      {
+        "command": "agentSkillManager.createSkill",
+        "title": "Create New Skill",
+        "category": "Agent Skill Manager",
+        "icon": "$(add)"
+      },
+      {
+        "command": "agentSkillManager.deleteSkill",
+        "title": "Delete Skill",
+        "category": "Agent Skill Manager",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "agentSkillManager.revealInExplorer",
+        "title": "Reveal in File Explorer",
+        "category": "Agent Skill Manager",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "agentSkillManager.openMcpSchema",
+        "title": "Open MCP Tool Schema",
+        "category": "Agent Skill Manager",
+        "icon": "$(json)"
+      },
+      {
+        "command": "agentSkillManager.copyMcpSchema",
+        "title": "Copy Schema to Clipboard",
+        "category": "Agent Skill Manager",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "agentSkillManager.openPluginRepo",
+        "title": "Open Plugin Repository",
+        "category": "Agent Skill Manager",
+        "icon": "$(github)"
+      },
+      {
+        "command": "agentSkillManager.openDashboard",
+        "title": "Open Dashboard",
+        "category": "Agent Skill Manager",
+        "icon": "$(dashboard)"
+      },
+      {
+        "command": "agentSkillManager.searchSkills",
+        "title": "Search Skills",
+        "category": "Agent Skill Manager",
+        "icon": "$(search)"
+      },
+      {
+        "command": "agentSkillManager.openSettings",
+        "title": "Open Settings",
+        "category": "Agent Skill Manager",
+        "icon": "$(gear)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "agentSkillManager.refreshSkills",
+          "when": "view == skillsTreeView",
+          "group": "navigation@1"
+        },
+        {
+          "command": "agentSkillManager.createSkill",
+          "when": "view == skillsTreeView",
+          "group": "navigation@2"
+        },
+        {
+          "command": "agentSkillManager.searchSkills",
+          "when": "view == skillsTreeView",
+          "group": "navigation@3"
+        },
+        {
+          "command": "agentSkillManager.refreshMcps",
+          "when": "view == mcpTreeView",
+          "group": "navigation@1"
+        },
+        {
+          "command": "agentSkillManager.refreshPlugins",
+          "when": "view == pluginsTreeView",
+          "group": "navigation@1"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "agentSkillManager.toggleSkill",
+          "when": "view == skillsTreeView && viewItem =~ /^skill/",
+          "group": "inline@1"
+        },
+        {
+          "command": "agentSkillManager.openSkillFile",
+          "when": "view == skillsTreeView && viewItem =~ /^skill/",
+          "group": "1_actions@1"
+        },
+        {
+          "command": "agentSkillManager.revealInExplorer",
+          "when": "view == skillsTreeView && viewItem =~ /^skill/",
+          "group": "1_actions@2"
+        },
+        {
+          "command": "agentSkillManager.deleteSkill",
+          "when": "view == skillsTreeView && viewItem =~ /^skill/",
+          "group": "2_danger@1"
+        },
+        {
+          "command": "agentSkillManager.openMcpSchema",
+          "when": "view == mcpTreeView && viewItem == mcpTool",
+          "group": "inline@1"
+        },
+        {
+          "command": "agentSkillManager.copyMcpSchema",
+          "when": "view == mcpTreeView && viewItem == mcpTool",
+          "group": "1_actions@1"
+        },
+        {
+          "command": "agentSkillManager.openPluginRepo",
+          "when": "view == pluginsTreeView && viewItem == plugin",
+          "group": "inline@1"
+        },
+        {
+          "command": "agentSkillManager.revealInExplorer",
+          "when": "viewItem == pluginSkill || viewItem =~ /^skill/",
+          "group": "1_actions@3"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "agentSkillManager.refreshAll",
+        "key": "ctrl+alt+r",
+        "mac": "cmd+alt+r"
+      },
+      {
+        "command": "agentSkillManager.searchSkills",
+        "key": "ctrl+alt+s",
+        "mac": "cmd+alt+s"
+      },
+      {
+        "command": "agentSkillManager.openDashboard",
+        "key": "ctrl+alt+d",
+        "mac": "cmd+alt+d"
+      }
+    ],
+    "configuration": {
+      "title": "Agent Skill Manager",
+      "properties": {
+        "agentSkillManager.skillsPath": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Caminho absoluto para a pasta de skills. Se vazio, usa `~/.gemini/config/skills/`"
+        },
+        "agentSkillManager.mcpPath": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Caminho absoluto para a pasta de MCPs. Se vazio, usa `~/.gemini/antigravity-cli/mcp/`"
+        },
+        "agentSkillManager.pluginsPath": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Caminho absoluto para a pasta de plugins. Se vazio, usa `~/.gemini/config/plugins/`"
+        },
+        "agentSkillManager.builtinSkillsPath": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Caminho para skills builtin. Se vazio, usa `~/.gemini/antigravity-cli/builtin/skills/`"
+        },
+        "agentSkillManager.autoRefresh": {
+          "type": "boolean",
+          "default": true,
+          "description": "Atualizar automaticamente as tree views quando arquivos de skills/MCPs mudam"
+        },
+        "agentSkillManager.showBuiltinSkills": {
+          "type": "boolean",
+          "default": true,
+          "description": "Mostrar skills builtin do Antigravity na tree view"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run package",
+    "compile": "node esbuild.js",
+    "watch": "node esbuild.js --watch",
+    "package": "node esbuild.js --production",
+    "lint": "eslint src --ext ts",
+    "test": "node ./out/test/runTest.js"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.85.0",
+    "esbuild": "^0.21.0",
+    "eslint": "^8.56.0",
+    "@typescript-eslint/eslint-plugin": "^7.0.0",
+    "@typescript-eslint/parser": "^7.0.0",
+    "typescript": "^5.4.0"
+  },
+  "dependencies": {
+    "yaml": "^2.4.0"
+  }
+}

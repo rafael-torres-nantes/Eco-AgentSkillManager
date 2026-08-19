@@ -1,0 +1,24 @@
+# Build output
+out/
+dist/
+*.vsix
+
+# Dependencies
+node_modules/
+
+# IDE
+.vscode-test/
+
+# AI tools
+.claude/
+CLAUDE.md
+tmp/
+.graphify/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Logs
+*.log
+npm-debug.log*

@@ -1,0 +1,16 @@
+.vscode/**
+.vscode-test/**
+src/**
+out/**
+node_modules/**
+docs/**
+.gitignore
+.claude/
+CLAUDE.md
+tmp/
+*.map
+esbuild.js
+tsconfig.json
+.eslintrc*
+**/*.ts
+**/.git*
