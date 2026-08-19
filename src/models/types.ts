@@ -2,6 +2,8 @@
  * Tipos e interfaces compartilhados do Agent Skill Manager.
  */
 
+export type Ecosystem = 'claude' | 'gemini';
+
 /** Dados parseados do frontmatter YAML de um SKILL.md */
 export interface SkillMetadata {
   name: string;
@@ -13,6 +15,8 @@ export interface SkillMetadata {
 export interface SkillData {
   /** Nome da skill (nome do diretório) */
   id: string;
+  /** Ecossistema ao qual a skill pertence */
+  ecosystem: Ecosystem;
   /** Metadados parseados do SKILL.md */
   metadata: SkillMetadata;
   /** Caminho absoluto da pasta da skill */
@@ -33,9 +37,11 @@ export type SkillSource = 'user' | 'builtin' | 'plugin';
 
 /** Representação de um servidor MCP */
 export interface McpServerData {
-  /** Nome do servidor (nome do diretório) */
+  /** Nome do servidor (nome do diretório ou nome na config do Claude) */
   id: string;
-  /** Caminho absoluto da pasta do servidor */
+  /** Ecossistema ao qual o MCP pertence */
+  ecosystem: Ecosystem;
+  /** Caminho absoluto da pasta do servidor ou command path */
   dirPath: string;
   /** Lista de tools disponíveis */
   tools: McpToolData[];
@@ -57,6 +63,8 @@ export interface McpToolData {
 export interface PluginData {
   /** Nome do plugin (nome do diretório) */
   id: string;
+  /** Ecossistema ao qual o plugin pertence */
+  ecosystem: Ecosystem;
   /** Caminho absoluto da pasta do plugin */
   dirPath: string;
   /** Metadados do plugin.json */

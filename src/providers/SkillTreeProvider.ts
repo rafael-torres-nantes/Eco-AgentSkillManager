@@ -1,21 +1,22 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
-import { SkillData, SkillSource } from '../models/types.js';
+import { SkillData, SkillSource, Ecosystem } from '../models/types.js';
 import { ConfigService } from '../services/ConfigService.js';
 import { FileService } from '../services/FileService.js';
 import { SkillParser } from '../services/SkillParser.js';
 
 /**
  * Item da tree view de skills.
- * Pode representar uma skill (raiz), um subdiretório, ou um arquivo.
+ * Pode representar um ecossistema, uma categoria, uma skill (raiz), subdiretório, ou arquivo.
  */
 export class SkillTreeItem extends vscode.TreeItem {
   constructor(
     public readonly skillData: SkillData | null,
     label: string,
     collapsibleState: vscode.TreeItemCollapsibleState,
-    public readonly itemType: 'skill' | 'folder' | 'file' | 'category',
-    public readonly filePath?: string
+    public readonly itemType: 'ecosystem' | 'category' | 'skill' | 'folder' | 'file',
+    public readonly filePath?: string,
+    public readonly ecosystem?: Ecosystem
   ) {
     super(label, collapsibleState);
     this.setupItem();
@@ -23,13 +24,20 @@ export class SkillTreeItem extends vscode.TreeItem {
 
   private setupItem(): void {
     switch (this.itemType) {
+      case 'ecosystem':
+        this.iconPath = this.ecosystem === 'claude' 
+          ? new vscode.ThemeIcon('hub') 
+          : new vscode.ThemeIcon('sparkle');
+        this.contextValue = 'ecosystem';
+        break;
+
       case 'category':
         this.iconPath = new vscode.ThemeIcon('library');
         this.contextValue = 'category';
         break;
 
       case 'skill':
-        if (!this.skillData) {break;}
+        if (!this.skillData) { break; }
         this.setupSkillItem(this.skillData);
         break;
 
@@ -45,38 +53,45 @@ export class SkillTreeItem extends vscode.TreeItem {
   }
 
   private setupSkillItem(data: SkillData): void {
-    // Descrição curta ao lado do nome
+    const isEnabled = data.enabled;
+    const isBuiltin = data.source === 'builtin';
+    const isPlugin = data.source === 'plugin';
+
+    this.checkboxState = isEnabled 
+      ? vscode.TreeItemCheckboxState.Checked 
+      : vscode.TreeItemCheckboxState.Unchecked;
+
+    if (isBuiltin) {
+      this.iconPath = new vscode.ThemeIcon('tools', new vscode.ThemeColor('charts.green'));
+    } else if (isPlugin) {
+      this.iconPath = new vscode.ThemeIcon('extensions', new vscode.ThemeColor('charts.purple'));
+    } else {
+      this.iconPath = isEnabled
+        ? new vscode.ThemeIcon('sparkle', new vscode.ThemeColor('charts.blue'))
+        : new vscode.ThemeIcon('circle-slash', new vscode.ThemeColor('disabledForeground'));
+    }
+
     const descPreview = data.metadata.description.length > 60
       ? data.metadata.description.substring(0, 60) + '...'
       : data.metadata.description;
+    
     this.description = descPreview;
 
-    // Tooltip rico com Markdown
-    const statusEmoji = data.enabled ? '✅ Ativa' : '⛔ Desativada';
-    const sourceLabel = data.source === 'builtin' ? '🔧 Builtin' : data.source === 'plugin' ? '🧩 Plugin' : '👤 User';
     const tooltipMd = new vscode.MarkdownString();
-    tooltipMd.appendMarkdown(`### ${data.metadata.name}\n\n`);
-    tooltipMd.appendMarkdown(`**Status:** ${statusEmoji}\n\n`);
-    tooltipMd.appendMarkdown(`**Fonte:** ${sourceLabel}\n\n`);
+    tooltipMd.appendMarkdown(`### ${isBuiltin ? '🛠️' : isPlugin ? '🧩' : '✨'} ${data.metadata.name}\n\n`);
     tooltipMd.appendMarkdown(`${data.metadata.description}\n\n`);
+    tooltipMd.appendMarkdown(`**Source:** ${data.source}\n`);
+    tooltipMd.appendMarkdown(`**Ecosystem:** ${data.ecosystem}\n`);
     if (data.metadata.allowedTools) {
       tooltipMd.appendMarkdown(`**Tools:** \`${data.metadata.allowedTools}\`\n`);
     }
     tooltipMd.appendMarkdown(`\n---\n📁 \`${data.dirPath}\``);
     this.tooltip = tooltipMd;
 
-    // Ícone baseado no status
-    if (data.enabled) {
-      this.iconPath = new vscode.ThemeIcon('sparkle', new vscode.ThemeColor('charts.green'));
-    } else {
-      this.iconPath = new vscode.ThemeIcon('circle-slash', new vscode.ThemeColor('charts.red'));
-    }
-
-    // ContextValue para menus — inclui source e status
     const statusFlag = data.enabled ? 'enabled' : 'disabled';
-    this.contextValue = `skill;${data.source};${statusFlag}`;
+    // Adicionamos o ecosystem no contextValue para usar nos comandos (ex: toggle)
+    this.contextValue = `skill;${data.ecosystem};${data.source};${statusFlag}`;
 
-    // Clicar abre o SKILL.md
     if (data.skillFilePath) {
       this.command = {
         command: 'agentSkillManager.openSkillFile',
@@ -114,7 +129,6 @@ export class SkillTreeItem extends vscode.TreeItem {
 
     this.contextValue = 'skillFile';
 
-    // Clicar abre o arquivo
     this.command = {
       command: 'vscode.open',
       title: 'Open File',
@@ -124,18 +138,24 @@ export class SkillTreeItem extends vscode.TreeItem {
 }
 
 /**
- * TreeDataProvider para listar todas as skills do ecossistema.
- * Organiza em categorias: User Skills, Builtin Skills, Plugin Skills.
+ * TreeDataProvider para listar skills de Claude e Gemini.
  */
 export class SkillTreeProvider implements vscode.TreeDataProvider<SkillTreeItem> {
   private _onDidChangeTreeData = new vscode.EventEmitter<SkillTreeItem | undefined | null | void>();
   readonly onDidChangeTreeData = this._onDidChangeTreeData.event;
 
   private skills: SkillData[] = [];
+  private isRefreshing: boolean = false;
+  private refreshTimeout: NodeJS.Timeout | null = null;
 
   refresh(): void {
-    this.skills = [];
-    this._onDidChangeTreeData.fire();
+    if (this.refreshTimeout) {
+      clearTimeout(this.refreshTimeout);
+    }
+    this.refreshTimeout = setTimeout(() => {
+      this.skills = [];
+      this._onDidChangeTreeData.fire();
+    }, 100);
   }
 
   getTreeItem(element: SkillTreeItem): vscode.TreeItem {
@@ -144,11 +164,15 @@ export class SkillTreeProvider implements vscode.TreeDataProvider<SkillTreeItem>
 
   async getChildren(element?: SkillTreeItem): Promise<SkillTreeItem[]> {
     if (!element) {
-      return this.getRootCategories();
+      return this.getRootEcosystems();
     }
 
-    if (element.itemType === 'category') {
-      return this.getSkillsForCategory(element.label as string);
+    if (element.itemType === 'ecosystem' && element.ecosystem) {
+      return this.getCategoriesForEcosystem(element.ecosystem);
+    }
+
+    if (element.itemType === 'category' && element.ecosystem) {
+      return this.getSkillsForCategory(element.label as string, element.ecosystem);
     }
 
     if (element.itemType === 'skill' && element.skillData) {
@@ -163,34 +187,64 @@ export class SkillTreeProvider implements vscode.TreeDataProvider<SkillTreeItem>
   }
 
   /**
-   * Retorna as categorias raiz: User Skills, Builtin Skills.
+   * Retorna as raízes: Claude Ecosystem e Gemini Ecosystem.
    */
-  private async getRootCategories(): Promise<SkillTreeItem[]> {
+  private async getRootEcosystems(): Promise<SkillTreeItem[]> {
     await this.loadAllSkills();
+    const ecosystems: SkillTreeItem[] = [];
 
+    // Claude
+    ecosystems.push(new SkillTreeItem(
+      null,
+      '🤖 Claude Ecosystem',
+      vscode.TreeItemCollapsibleState.Expanded,
+      'ecosystem',
+      undefined,
+      'claude'
+    ));
+
+    // Gemini
+    ecosystems.push(new SkillTreeItem(
+      null,
+      '🌌 Gemini Ecosystem',
+      vscode.TreeItemCollapsibleState.Expanded,
+      'ecosystem',
+      undefined,
+      'gemini'
+    ));
+
+    return ecosystems;
+  }
+
+  /**
+   * Retorna as categorias (User, Builtin) para o ecossistema.
+   */
+  private getCategoriesForEcosystem(ecosystem: Ecosystem): SkillTreeItem[] {
     const categories: SkillTreeItem[] = [];
+    const ecoSkills = this.skills.filter(s => s.ecosystem === ecosystem);
+    
+    const userSkills = ecoSkills.filter(s => s.source === 'user');
+    categories.push(new SkillTreeItem(
+      null,
+      `User Skills (${userSkills.length})`,
+      vscode.TreeItemCollapsibleState.Expanded,
+      'category',
+      undefined,
+      ecosystem
+    ));
 
-    const userSkills = this.skills.filter(s => s.source === 'user');
-    if (userSkills.length > 0) {
-      const item = new SkillTreeItem(
-        null,
-        `User Skills (${userSkills.length})`,
-        vscode.TreeItemCollapsibleState.Expanded,
-        'category'
-      );
-      categories.push(item);
-    }
-
-    if (ConfigService.showBuiltinSkills) {
-      const builtinSkills = this.skills.filter(s => s.source === 'builtin');
+    // Apenas o Gemini possui "Builtin Skills" implementadas no Antigravity CLI por agora
+    if (ecosystem === 'gemini' && ConfigService.showBuiltinSkills) {
+      const builtinSkills = ecoSkills.filter(s => s.source === 'builtin');
       if (builtinSkills.length > 0) {
-        const item = new SkillTreeItem(
+        categories.push(new SkillTreeItem(
           null,
           `Builtin Skills (${builtinSkills.length})`,
           vscode.TreeItemCollapsibleState.Collapsed,
-          'category'
-        );
-        categories.push(item);
+          'category',
+          undefined,
+          ecosystem
+        ));
       }
     }
 
@@ -198,33 +252,30 @@ export class SkillTreeProvider implements vscode.TreeDataProvider<SkillTreeItem>
   }
 
   /**
-   * Retorna os items de skill para uma categoria.
+   * Retorna as skills de uma categoria específica de um ecossistema.
    */
-  private getSkillsForCategory(categoryLabel: string): SkillTreeItem[] {
+  private getSkillsForCategory(categoryLabel: string, ecosystem: Ecosystem): SkillTreeItem[] {
     let source: SkillSource = 'user';
     if (categoryLabel.startsWith('Builtin')) {
       source = 'builtin';
     }
 
     return this.skills
-      .filter(s => s.source === source)
+      .filter(s => s.ecosystem === ecosystem && s.source === source)
       .sort((a, b) => a.metadata.name.localeCompare(b.metadata.name))
       .map(skill => new SkillTreeItem(
         skill,
         skill.metadata.name,
         vscode.TreeItemCollapsibleState.Collapsed,
         'skill',
-        skill.dirPath
+        skill.dirPath,
+        ecosystem
       ));
   }
 
-  /**
-   * Retorna os filhos de uma skill (subpastas e arquivos).
-   */
   private async getSkillChildren(data: SkillData): Promise<SkillTreeItem[]> {
     const children: SkillTreeItem[] = [];
 
-    // Subpastas primeiro
     for (const folder of data.subfolders) {
       const folderPath = path.join(data.dirPath, folder);
       children.push(new SkillTreeItem(
@@ -236,7 +287,6 @@ export class SkillTreeProvider implements vscode.TreeDataProvider<SkillTreeItem>
       ));
     }
 
-    // Arquivos na raiz
     for (const file of data.rootFiles) {
       const filePath = path.join(data.dirPath, file);
       children.push(new SkillTreeItem(
@@ -251,13 +301,9 @@ export class SkillTreeProvider implements vscode.TreeDataProvider<SkillTreeItem>
     return children;
   }
 
-  /**
-   * Retorna os arquivos dentro de uma subpasta da skill.
-   */
   private async getFolderChildren(folderPath: string): Promise<SkillTreeItem[]> {
     const children: SkillTreeItem[] = [];
 
-    // Subdiretórios
     const dirs = await FileService.listDirectories(folderPath);
     for (const dir of dirs) {
       const fullPath = path.join(folderPath, dir);
@@ -270,7 +316,6 @@ export class SkillTreeProvider implements vscode.TreeDataProvider<SkillTreeItem>
       ));
     }
 
-    // Arquivos
     const files = await FileService.listFiles(folderPath);
     for (const file of files) {
       const fullPath = path.join(folderPath, file);
@@ -286,29 +331,38 @@ export class SkillTreeProvider implements vscode.TreeDataProvider<SkillTreeItem>
     return children;
   }
 
-  /**
-   * Carrega todas as skills de todas as fontes.
-   */
+  private loadPromise: Promise<void> | null = null;
+
   private async loadAllSkills(): Promise<void> {
     if (this.skills.length > 0) {
       return;
     }
-
-    // User skills
-    const userSkills = await this.scanSkillsDirectory(ConfigService.skillsPath, 'user');
-    this.skills.push(...userSkills);
-
-    // Builtin skills
-    if (ConfigService.showBuiltinSkills) {
-      const builtinSkills = await this.scanSkillsDirectory(ConfigService.builtinSkillsPath, 'builtin');
-      this.skills.push(...builtinSkills);
+    
+    if (this.loadPromise) {
+      return this.loadPromise;
     }
+
+    this.loadPromise = (async () => {
+      // 1. Carrega Claude Skills
+      const claudeUserSkills = await this.scanSkillsDirectory(ConfigService.claudeSkillsPath, 'user', 'claude');
+      this.skills.push(...claudeUserSkills);
+
+      // 2. Carrega Gemini Skills
+      const geminiUserSkills = await this.scanSkillsDirectory(ConfigService.geminiSkillsPath, 'user', 'gemini');
+      this.skills.push(...geminiUserSkills);
+
+      if (ConfigService.showBuiltinSkills) {
+        const geminiBuiltin = await this.scanSkillsDirectory(ConfigService.geminiBuiltinSkillsPath, 'builtin', 'gemini');
+        this.skills.push(...geminiBuiltin);
+      }
+      
+      this.loadPromise = null;
+    })();
+
+    return this.loadPromise;
   }
 
-  /**
-   * Escaneia um diretório de skills e retorna os dados parseados.
-   */
-  private async scanSkillsDirectory(dirPath: string, source: SkillSource): Promise<SkillData[]> {
+  private async scanSkillsDirectory(dirPath: string, source: SkillSource, ecosystem: Ecosystem): Promise<SkillData[]> {
     const results: SkillData[] = [];
     const dirs = await FileService.listDirectories(dirPath);
 
@@ -327,16 +381,15 @@ export class SkillTreeProvider implements vscode.TreeDataProvider<SkillTreeItem>
       const enabled = hasSkillFile;
       const actualPath = enabled ? skillFilePath : disabledPath;
 
-      // Parseia frontmatter
       const content = await FileService.readText(actualPath);
       const metadata = content ? SkillParser.parseFrontmatter(content) : null;
 
-      // Lista subpastas e arquivos
       const subfolders = await FileService.listDirectories(skillDir);
       const rootFiles = await FileService.listFiles(skillDir);
 
       results.push({
         id: dirName,
+        ecosystem,
         metadata: metadata || { name: dirName, description: '' },
         dirPath: skillDir,
         skillFilePath: actualPath,
@@ -350,16 +403,10 @@ export class SkillTreeProvider implements vscode.TreeDataProvider<SkillTreeItem>
     return results;
   }
 
-  /**
-   * Retorna o total de skills carregadas.
-   */
   get totalSkills(): number {
     return this.skills.length;
   }
 
-  /**
-   * Busca uma skill pelo ID.
-   */
   findSkillById(id: string): SkillData | undefined {
     return this.skills.find(s => s.id === id);
   }

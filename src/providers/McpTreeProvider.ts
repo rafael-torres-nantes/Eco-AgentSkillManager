@@ -6,7 +6,7 @@ import { FileService } from '../services/FileService.js';
 
 /**
  * Item da tree view de servidores MCP.
- * Pode representar um servidor MCP ou uma tool individual.
+ * Pode representar um ecossistema, um servidor MCP ou uma tool individual.
  */
 export class McpTreeItem extends vscode.TreeItem {
   constructor(
@@ -14,7 +14,8 @@ export class McpTreeItem extends vscode.TreeItem {
     public readonly toolData: McpToolData | null,
     label: string,
     collapsibleState: vscode.TreeItemCollapsibleState,
-    public readonly itemType: 'server' | 'tool' | 'instructions'
+    public readonly itemType: 'ecosystem' | 'server' | 'tool' | 'instructions',
+    public readonly ecosystem?: Ecosystem
   ) {
     super(label, collapsibleState);
     this.setupItem();
@@ -22,6 +23,12 @@ export class McpTreeItem extends vscode.TreeItem {
 
   private setupItem(): void {
     switch (this.itemType) {
+      case 'ecosystem':
+        this.iconPath = this.ecosystem === 'claude' 
+          ? new vscode.ThemeIcon('hub') 
+          : new vscode.ThemeIcon('sparkle');
+        this.contextValue = 'ecosystem';
+        break;
       case 'server':
         this.setupServerItem();
         break;
@@ -38,12 +45,23 @@ export class McpTreeItem extends vscode.TreeItem {
     if (!this.serverData) {return;}
 
     this.iconPath = new vscode.ThemeIcon('plug', new vscode.ThemeColor('charts.blue'));
-    this.description = `${this.serverData.tools.length} tools`;
-    this.contextValue = 'mcpServer';
+    
+    if (this.serverData.ecosystem === 'gemini') {
+      this.description = `${this.serverData.tools.length} tools`;
+    } else {
+      this.description = `Claude Config`;
+    }
+    
+    this.contextValue = `mcpServer;${this.serverData.ecosystem}`;
 
     const tooltipMd = new vscode.MarkdownString();
     tooltipMd.appendMarkdown(`### 🔌 ${this.serverData.id}\n\n`);
-    tooltipMd.appendMarkdown(`**Tools:** ${this.serverData.tools.length}\n\n`);
+    if (this.serverData.ecosystem === 'gemini') {
+      tooltipMd.appendMarkdown(`**Tools:** ${this.serverData.tools.length}\n\n`);
+    } else {
+      tooltipMd.appendMarkdown(`**Command:** \`${this.serverData.dirPath}\`\n\n`);
+    }
+    
     tooltipMd.appendMarkdown(`**Path:** \`${this.serverData.dirPath}\`\n`);
     if (this.serverData.hasInstructions) {
       tooltipMd.appendMarkdown(`\n📄 Has instructions.md`);
@@ -115,7 +133,11 @@ export class McpTreeProvider implements vscode.TreeDataProvider<McpTreeItem> {
 
   async getChildren(element?: McpTreeItem): Promise<McpTreeItem[]> {
     if (!element) {
-      return this.getServerItems();
+      return this.getRootEcosystems();
+    }
+
+    if (element.itemType === 'ecosystem' && element.ecosystem) {
+      return this.getServersForEcosystem(element.ecosystem);
     }
 
     if (element.itemType === 'server' && element.serverData) {
@@ -125,19 +147,40 @@ export class McpTreeProvider implements vscode.TreeDataProvider<McpTreeItem> {
     return [];
   }
 
-  /**
-   * Retorna os items de servidores MCP.
-   */
-  private async getServerItems(): Promise<McpTreeItem[]> {
+  private async getRootEcosystems(): Promise<McpTreeItem[]> {
     await this.loadServers();
+    const ecosystems: McpTreeItem[] = [];
 
-    return this.servers.map(server => new McpTreeItem(
-      server,
-      null,
-      server.id,
-      vscode.TreeItemCollapsibleState.Collapsed,
-      'server'
+    ecosystems.push(new McpTreeItem(
+      null, null,
+      '🤖 Claude Ecosystem',
+      vscode.TreeItemCollapsibleState.Expanded,
+      'ecosystem',
+      'claude'
     ));
+
+    ecosystems.push(new McpTreeItem(
+      null, null,
+      '🌌 Gemini Ecosystem',
+      vscode.TreeItemCollapsibleState.Expanded,
+      'ecosystem',
+      'gemini'
+    ));
+
+    return ecosystems;
+  }
+
+  private getServersForEcosystem(ecosystem: Ecosystem): McpTreeItem[] {
+    return this.servers
+      .filter(s => s.ecosystem === ecosystem)
+      .map(server => new McpTreeItem(
+        server,
+        null,
+        server.id,
+        vscode.TreeItemCollapsibleState.Collapsed,
+        'server',
+        ecosystem
+      ));
   }
 
   /**
@@ -153,7 +196,8 @@ export class McpTreeProvider implements vscode.TreeDataProvider<McpTreeItem> {
         null,
         'instructions.md',
         vscode.TreeItemCollapsibleState.None,
-        'instructions'
+        'instructions',
+        server.ecosystem
       ));
     }
 
@@ -164,7 +208,8 @@ export class McpTreeProvider implements vscode.TreeDataProvider<McpTreeItem> {
         tool,
         tool.name,
         vscode.TreeItemCollapsibleState.None,
-        'tool'
+        'tool',
+        server.ecosystem
       ));
     }
 
@@ -172,14 +217,24 @@ export class McpTreeProvider implements vscode.TreeDataProvider<McpTreeItem> {
   }
 
   /**
-   * Escaneia o diretório de MCPs e carrega os servidores.
+   * Carrega os servidores de ambos os ecossistemas.
    */
   private async loadServers(): Promise<void> {
     if (this.servers.length > 0) {
       return;
     }
 
-    const mcpPath = ConfigService.mcpPath;
+    await this.loadGeminiServers();
+    await this.loadClaudeServers();
+  }
+
+  private async loadGeminiServers(): Promise<void> {
+    const mcpPath = ConfigService.geminiMcpPath;
+    
+    if (!(await FileService.existsAsync(mcpPath))) {
+      return;
+    }
+
     const dirs = await FileService.listDirectories(mcpPath);
 
     for (const dirName of dirs) {
@@ -192,7 +247,6 @@ export class McpTreeProvider implements vscode.TreeDataProvider<McpTreeItem> {
         const schemaPath = path.join(serverDir, jsonFile);
         const toolName = jsonFile.replace('.json', '');
 
-        // Tenta parsear a descrição do schema
         let description: string | undefined;
         try {
           const schema = await FileService.readJson<{ description?: string }>(schemaPath);
@@ -210,6 +264,7 @@ export class McpTreeProvider implements vscode.TreeDataProvider<McpTreeItem> {
 
       this.servers.push({
         id: dirName,
+        ecosystem: 'gemini',
         dirPath: serverDir,
         tools: tools.sort((a, b) => a.name.localeCompare(b.name)),
         hasInstructions
@@ -217,16 +272,42 @@ export class McpTreeProvider implements vscode.TreeDataProvider<McpTreeItem> {
     }
   }
 
-  /**
-   * Retorna o total de servidores carregados.
-   */
+  private async loadClaudeServers(): Promise<void> {
+    const claudeMcpConfigPath = ConfigService.claudeMcpConfigPath;
+
+    if (!(await FileService.existsAsync(claudeMcpConfigPath))) {
+      return;
+    }
+
+    try {
+      const claudeConfig = await FileService.readJson<{ mcpServers?: Record<string, any> }>(claudeMcpConfigPath);
+      const mcpServers = claudeConfig?.mcpServers;
+
+      if (mcpServers) {
+        for (const [serverName, config] of Object.entries(mcpServers)) {
+          let dirPath = 'Unknown Command';
+          if (config.command) {
+            dirPath = `${config.command} ${(config.args || []).join(' ')}`;
+          }
+
+          this.servers.push({
+            id: serverName,
+            ecosystem: 'claude',
+            dirPath,
+            tools: [], // Claude doesn't store tools locally in this format
+            hasInstructions: false
+          });
+        }
+      }
+    } catch (e) {
+      console.error('Failed to parse Claude MCP config:', e);
+    }
+  }
+
   get totalServers(): number {
     return this.servers.length;
   }
 
-  /**
-   * Retorna o total de tools em todos os servidores.
-   */
   get totalTools(): number {
     return this.servers.reduce((sum, s) => sum + s.tools.length, 0);
   }

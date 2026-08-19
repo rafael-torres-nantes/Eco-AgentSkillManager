@@ -20,6 +20,9 @@ const buildOptions = {
       name: 'watch-log',
       setup(build) {
         let count = 0;
+        build.onStart(() => {
+          console.log('[watch] build started');
+        });
         build.onEnd(result => {
           count++;
           if (result.errors.length > 0) {

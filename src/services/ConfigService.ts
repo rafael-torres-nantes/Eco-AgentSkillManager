@@ -1,10 +1,11 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import * as os from 'os';
+import { Ecosystem } from '../models/types.js';
 
 /**
  * Gerencia as configurações da extensão e resolve os caminhos padrão
- * para skills, MCPs e plugins no ecossistema Gemini/Antigravity.
+ * para skills, MCPs e plugins nos ecossistemas Claude e Gemini.
  */
 export class ConfigService {
   private static readonly SECTION = 'agentSkillManager';
@@ -14,41 +15,54 @@ export class ConfigService {
     return os.homedir();
   }
 
-  /** Caminho para a pasta de skills do usuário */
-  static get skillsPath(): string {
-    const configured = vscode.workspace.getConfiguration(this.SECTION).get<string>('skillsPath', '');
-    if (configured && configured.trim().length > 0) {
-      return configured;
-    }
-    return path.join(this.homedir, '.gemini', 'config', 'skills');
+  // --- Skills ---
+
+  static get claudeSkillsPath(): string {
+    const configured = vscode.workspace.getConfiguration(this.SECTION).get<string>('claude.skillsPath', '');
+    return configured && configured.trim() !== '' ? configured : path.join(this.homedir, '.claude', 'skills');
   }
 
-  /** Caminho para a pasta de servidores MCP */
-  static get mcpPath(): string {
-    const configured = vscode.workspace.getConfiguration(this.SECTION).get<string>('mcpPath', '');
-    if (configured && configured.trim().length > 0) {
-      return configured;
-    }
-    return path.join(this.homedir, '.gemini', 'antigravity-cli', 'mcp');
+  static get geminiSkillsPath(): string {
+    const configured = vscode.workspace.getConfiguration(this.SECTION).get<string>('gemini.skillsPath', '');
+    return configured && configured.trim() !== '' ? configured : path.join(this.homedir, '.gemini', 'config', 'skills');
   }
 
-  /** Caminho para a pasta de plugins */
-  static get pluginsPath(): string {
-    const configured = vscode.workspace.getConfiguration(this.SECTION).get<string>('pluginsPath', '');
-    if (configured && configured.trim().length > 0) {
-      return configured;
-    }
-    return path.join(this.homedir, '.gemini', 'config', 'plugins');
+  static getSkillsPath(ecosystem: Ecosystem): string {
+    return ecosystem === 'claude' ? this.claudeSkillsPath : this.geminiSkillsPath;
   }
 
-  /** Caminho para a pasta de skills builtin do Antigravity */
-  static get builtinSkillsPath(): string {
-    const configured = vscode.workspace.getConfiguration(this.SECTION).get<string>('builtinSkillsPath', '');
-    if (configured && configured.trim().length > 0) {
-      return configured;
-    }
-    return path.join(this.homedir, '.gemini', 'antigravity-cli', 'builtin', 'skills');
+  // --- MCP Servers ---
+
+  static get claudeMcpConfigPath(): string {
+    const configured = vscode.workspace.getConfiguration(this.SECTION).get<string>('claude.mcpConfigPath', '');
+    return configured && configured.trim() !== '' ? configured : path.join(this.homedir, '.claude.json');
   }
+
+  static get geminiMcpPath(): string {
+    const configured = vscode.workspace.getConfiguration(this.SECTION).get<string>('gemini.mcpPath', '');
+    return configured && configured.trim() !== '' ? configured : path.join(this.homedir, '.gemini', 'antigravity-cli', 'mcp');
+  }
+
+  // --- Plugins ---
+
+  static get claudePluginsConfigPath(): string {
+    const configured = vscode.workspace.getConfiguration(this.SECTION).get<string>('claude.pluginsConfigPath', '');
+    return configured && configured.trim() !== '' ? configured : path.join(this.homedir, '.claude', 'plugins', 'installed_plugins.json');
+  }
+
+  static get geminiPluginsPath(): string {
+    const configured = vscode.workspace.getConfiguration(this.SECTION).get<string>('gemini.pluginsPath', '');
+    return configured && configured.trim() !== '' ? configured : path.join(this.homedir, '.gemini', 'config', 'plugins');
+  }
+
+  // --- Builtin Skills ---
+  
+  static get geminiBuiltinSkillsPath(): string {
+    const configured = vscode.workspace.getConfiguration(this.SECTION).get<string>('gemini.builtinSkillsPath', '');
+    return configured && configured.trim() !== '' ? configured : path.join(this.homedir, '.gemini', 'antigravity-cli', 'builtin', 'skills');
+  }
+
+  // --- Geral ---
 
   /** Se deve atualizar automaticamente quando arquivos mudam */
   static get autoRefresh(): boolean {

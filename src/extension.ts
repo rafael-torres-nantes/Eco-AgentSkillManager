@@ -24,7 +24,36 @@ export function activate(context: vscode.ExtensionContext) {
   // Registra tree views com opções avançadas
   const skillTreeView = vscode.window.createTreeView('skillsTreeView', {
     treeDataProvider: skillProvider,
-    showCollapseAll: true
+    showCollapseAll: true,
+    manageCheckboxStateManually: true
+  });
+
+  skillTreeView.onDidChangeCheckboxState(async (e) => {
+    for (const [item, state] of e.items) {
+      if (item instanceof SkillTreeItem && item.skillData) {
+        const data = item.skillData;
+        if (data.source !== 'user') {
+          vscode.window.showInformationMessage('Apenas skills de usuário podem ser ativadas/desativadas.');
+          skillProvider.refresh();
+          continue;
+        }
+
+        const skillDir = data.dirPath;
+        const enabledPath = path.join(skillDir, 'SKILL.md');
+        const disabledPath = path.join(skillDir, 'SKILL.md.disabled');
+
+        try {
+          if (state === vscode.TreeItemCheckboxState.Checked && !data.enabled) {
+            await FileService.rename(disabledPath, enabledPath);
+          } else if (state === vscode.TreeItemCheckboxState.Unchecked && data.enabled) {
+            await FileService.rename(enabledPath, disabledPath);
+          }
+        } catch (err) {
+          vscode.window.showErrorMessage(`Erro ao alternar skill: ${err}`);
+        }
+      }
+    }
+    skillProvider.refresh();
   });
 
   const mcpTreeView = vscode.window.createTreeView('mcpTreeView', {
@@ -122,6 +151,13 @@ export function activate(context: vscode.ExtensionContext) {
   const createSkillCmd = vscode.commands.registerCommand(
     'agentSkillManager.createSkill',
     async () => {
+      const ecosystemSelection = await vscode.window.showQuickPick(
+        [{ label: '🤖 Claude', value: 'claude' }, { label: '🌌 Gemini', value: 'gemini' }],
+        { placeHolder: 'Escolha o ecossistema para a nova skill' }
+      );
+      if (!ecosystemSelection) { return; }
+      const ecosystem = ecosystemSelection.value as 'claude' | 'gemini';
+
       const name = await vscode.window.showInputBox({
         prompt: 'Nome da nova skill (slug, ex: my-skill)',
         placeHolder: 'my-new-skill',
@@ -145,7 +181,8 @@ export function activate(context: vscode.ExtensionContext) {
 
       if (!description) {return;}
 
-      const skillDir = path.join(ConfigService.skillsPath, name);
+      const basePath = ConfigService.getSkillsPath(ecosystem);
+      const skillDir = path.join(basePath, name);
       const skillFilePath = path.join(skillDir, 'SKILL.md');
 
       try {
@@ -159,7 +196,7 @@ export function activate(context: vscode.ExtensionContext) {
         await FileService.writeText(skillFilePath, template);
 
         skillProvider.refresh();
-        vscode.window.showInformationMessage(`Skill "${name}" criada com sucesso`);
+        vscode.window.showInformationMessage(`Skill "${name}" criada com sucesso no ecossistema ${ecosystemSelection.label}`);
 
         // Abre o SKILL.md recém-criado
         const doc = await vscode.workspace.openTextDocument(skillFilePath);
@@ -265,14 +302,22 @@ export function activate(context: vscode.ExtensionContext) {
   const searchSkillsCmd = vscode.commands.registerCommand(
     'agentSkillManager.searchSkills',
     async () => {
-      // Quick pick com todas as skills
-      const skillsDirs = await FileService.listDirectories(ConfigService.skillsPath);
-      const builtinDirs = await FileService.listDirectories(ConfigService.builtinSkillsPath);
+      let allSkills: {label: string, description: string, detail: string}[] = [];
 
-      const allSkills = [
-        ...skillsDirs.map(s => ({ label: `$(sparkle) ${s}`, description: 'User Skill', detail: path.join(ConfigService.skillsPath, s) })),
-        ...builtinDirs.map(s => ({ label: `$(tools) ${s}`, description: 'Builtin Skill', detail: path.join(ConfigService.builtinSkillsPath, s) }))
-      ];
+      try {
+        const claudeDirs = await FileService.listDirectories(ConfigService.claudeSkillsPath);
+        allSkills.push(...claudeDirs.map(s => ({ label: `$(hub) ${s}`, description: 'Claude Skill', detail: path.join(ConfigService.claudeSkillsPath, s) })));
+      } catch (e) {}
+
+      try {
+        const geminiDirs = await FileService.listDirectories(ConfigService.geminiSkillsPath);
+        allSkills.push(...geminiDirs.map(s => ({ label: `$(sparkle) ${s}`, description: 'Gemini Skill', detail: path.join(ConfigService.geminiSkillsPath, s) })));
+      } catch (e) {}
+
+      try {
+        const builtinDirs = await FileService.listDirectories(ConfigService.geminiBuiltinSkillsPath);
+        allSkills.push(...builtinDirs.map(s => ({ label: `$(tools) ${s}`, description: 'Builtin Skill', detail: path.join(ConfigService.geminiBuiltinSkillsPath, s) })));
+      } catch (e) {}
 
       const selected = await vscode.window.showQuickPick(allSkills, {
         placeHolder: 'Buscar skill por nome...',
@@ -290,6 +335,26 @@ export function activate(context: vscode.ExtensionContext) {
     }
   );
 
+  // --- Run Agy ---
+  const runAgyCmd = vscode.commands.registerCommand(
+    'agentSkillManager.runAgy',
+    () => {
+      const terminal = vscode.window.createTerminal('Antigravity');
+      terminal.show();
+      terminal.sendText('agy --dangerously-skip-permissions');
+    }
+  );
+
+  // --- Run Claude ---
+  const runClaudeCmd = vscode.commands.registerCommand(
+    'agentSkillManager.runClaude',
+    () => {
+      const terminal = vscode.window.createTerminal('Claude');
+      terminal.show();
+      terminal.sendText('claude');
+    }
+  );
+
   // --- Open Settings ---
   const openSettingsCmd = vscode.commands.registerCommand(
     'agentSkillManager.openSettings',
@@ -301,28 +366,24 @@ export function activate(context: vscode.ExtensionContext) {
   // ============================================================
 
   if (ConfigService.autoRefresh) {
-    const skillWatcher = vscode.workspace.createFileSystemWatcher(
-      new vscode.RelativePattern(vscode.Uri.file(ConfigService.skillsPath), '**/*')
-    );
-    skillWatcher.onDidChange(() => skillProvider.refresh());
-    skillWatcher.onDidCreate(() => skillProvider.refresh());
-    skillWatcher.onDidDelete(() => skillProvider.refresh());
+    const createWatchers = (watchPath: string, onEvent: () => void) => {
+      const watcher = vscode.workspace.createFileSystemWatcher(
+        new vscode.RelativePattern(vscode.Uri.file(watchPath), '**/*')
+      );
+      watcher.onDidChange(onEvent);
+      watcher.onDidCreate(onEvent);
+      watcher.onDidDelete(onEvent);
+      context.subscriptions.push(watcher);
+    };
 
-    const mcpWatcher = vscode.workspace.createFileSystemWatcher(
-      new vscode.RelativePattern(vscode.Uri.file(ConfigService.mcpPath), '**/*')
-    );
-    mcpWatcher.onDidChange(() => mcpProvider.refresh());
-    mcpWatcher.onDidCreate(() => mcpProvider.refresh());
-    mcpWatcher.onDidDelete(() => mcpProvider.refresh());
+    try { createWatchers(ConfigService.claudeSkillsPath, () => skillProvider.refresh()); } catch(e) {}
+    try { createWatchers(ConfigService.geminiSkillsPath, () => skillProvider.refresh()); } catch(e) {}
+    
+    try { createWatchers(ConfigService.claudeMcpConfigPath, () => mcpProvider.refresh()); } catch(e) {}
+    try { createWatchers(ConfigService.geminiMcpPath, () => mcpProvider.refresh()); } catch(e) {}
 
-    const pluginWatcher = vscode.workspace.createFileSystemWatcher(
-      new vscode.RelativePattern(vscode.Uri.file(ConfigService.pluginsPath), '**/*')
-    );
-    pluginWatcher.onDidChange(() => pluginProvider.refresh());
-    pluginWatcher.onDidCreate(() => pluginProvider.refresh());
-    pluginWatcher.onDidDelete(() => pluginProvider.refresh());
-
-    context.subscriptions.push(skillWatcher, mcpWatcher, pluginWatcher);
+    try { createWatchers(ConfigService.claudePluginsConfigPath, () => pluginProvider.refresh()); } catch(e) {}
+    try { createWatchers(ConfigService.geminiPluginsPath, () => pluginProvider.refresh()); } catch(e) {}
   }
 
   // ============================================================
@@ -359,6 +420,8 @@ export function activate(context: vscode.ExtensionContext) {
     openPluginRepoCmd,
     openDashboardCmd,
     searchSkillsCmd,
+    runAgyCmd,
+    runClaudeCmd,
     openSettingsCmd,
     configWatcher
   );

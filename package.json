@@ -157,6 +157,18 @@
         "icon": "$(search)"
       },
       {
+        "command": "agentSkillManager.runAgy",
+        "title": "Run Agy",
+        "category": "Agent Skill Manager",
+        "icon": "$(terminal)"
+      },
+      {
+        "command": "agentSkillManager.runClaude",
+        "title": "Run Claude",
+        "category": "Agent Skill Manager",
+        "icon": "$(terminal-bash)"
+      },
+      {
         "command": "agentSkillManager.openSettings",
         "title": "Open Settings",
         "category": "Agent Skill Manager",
@@ -166,19 +178,29 @@
     "menus": {
       "view/title": [
         {
-          "command": "agentSkillManager.refreshSkills",
+          "command": "agentSkillManager.runAgy",
+          "when": "view == skillsTreeView",
+          "group": "navigation@0"
+        },
+        {
+          "command": "agentSkillManager.runClaude",
           "when": "view == skillsTreeView",
           "group": "navigation@1"
         },
         {
-          "command": "agentSkillManager.createSkill",
+          "command": "agentSkillManager.refreshSkills",
           "when": "view == skillsTreeView",
           "group": "navigation@2"
         },
         {
-          "command": "agentSkillManager.searchSkills",
+          "command": "agentSkillManager.createSkill",
           "when": "view == skillsTreeView",
           "group": "navigation@3"
+        },
+        {
+          "command": "agentSkillManager.searchSkills",
+          "when": "view == skillsTreeView",
+          "group": "navigation@4"
         },
         {
           "command": "agentSkillManager.refreshMcps",
@@ -254,25 +276,40 @@
     "configuration": {
       "title": "Agent Skill Manager",
       "properties": {
-        "agentSkillManager.skillsPath": {
+        "agentSkillManager.claude.skillsPath": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Caminho absoluto para a pasta de skills. Se vazio, usa `~/.gemini/config/skills/`"
+          "markdownDescription": "Caminho absoluto para a pasta de skills do Claude. Se vazio, usa `~/.claude/skills/`"
         },
-        "agentSkillManager.mcpPath": {
+        "agentSkillManager.gemini.skillsPath": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Caminho absoluto para a pasta de MCPs. Se vazio, usa `~/.gemini/antigravity-cli/mcp/`"
+          "markdownDescription": "Caminho absoluto para a pasta de skills do Gemini. Se vazio, usa `~/.gemini/config/skills/`"
         },
-        "agentSkillManager.pluginsPath": {
+        "agentSkillManager.claude.mcpConfigPath": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Caminho absoluto para a pasta de plugins. Se vazio, usa `~/.gemini/config/plugins/`"
+          "markdownDescription": "Caminho absoluto para o arquivo de configuração MCP do Claude. Se vazio, usa `~/.claude.json`"
         },
-        "agentSkillManager.builtinSkillsPath": {
+        "agentSkillManager.gemini.mcpPath": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Caminho para skills builtin. Se vazio, usa `~/.gemini/antigravity-cli/builtin/skills/`"
+          "markdownDescription": "Caminho absoluto para a pasta de MCPs do Gemini. Se vazio, usa `~/.gemini/antigravity-cli/mcp/`"
+        },
+        "agentSkillManager.claude.pluginsConfigPath": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Caminho absoluto para o arquivo de plugins instalados do Claude. Se vazio, usa `~/.claude/plugins/installed_plugins.json`"
+        },
+        "agentSkillManager.gemini.pluginsPath": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Caminho absoluto para a pasta de plugins do Gemini. Se vazio, usa `~/.gemini/config/plugins/`"
+        },
+        "agentSkillManager.gemini.builtinSkillsPath": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Caminho para skills builtin do Gemini. Se vazio, usa `~/.gemini/antigravity-cli/builtin/skills/`"
         },
         "agentSkillManager.autoRefresh": {
           "type": "boolean",

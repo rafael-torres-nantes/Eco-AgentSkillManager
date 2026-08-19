@@ -1,13 +1,13 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
-import { PluginData, PluginConfig, SkillData } from '../models/types.js';
+import { PluginData, PluginConfig, SkillData, Ecosystem } from '../models/types.js';
 import { ConfigService } from '../services/ConfigService.js';
 import { FileService } from '../services/FileService.js';
 import { SkillParser } from '../services/SkillParser.js';
 
 /**
  * Item da tree view de plugins.
- * Pode representar um plugin ou uma skill embutida no plugin.
+ * Pode representar um ecossistema, um plugin ou uma skill embutida no plugin.
  */
 export class PluginTreeItem extends vscode.TreeItem {
   constructor(
@@ -15,7 +15,8 @@ export class PluginTreeItem extends vscode.TreeItem {
     public readonly pluginSkillData: SkillData | null,
     label: string,
     collapsibleState: vscode.TreeItemCollapsibleState,
-    public readonly itemType: 'plugin' | 'pluginSkill' | 'pluginFile'
+    public readonly itemType: 'ecosystem' | 'plugin' | 'pluginSkill' | 'pluginFile',
+    public readonly ecosystem?: Ecosystem
   ) {
     super(label, collapsibleState);
     this.setupItem();
@@ -23,6 +24,12 @@ export class PluginTreeItem extends vscode.TreeItem {
 
   private setupItem(): void {
     switch (this.itemType) {
+      case 'ecosystem':
+        this.iconPath = this.ecosystem === 'claude' 
+          ? new vscode.ThemeIcon('hub') 
+          : new vscode.ThemeIcon('sparkle');
+        this.contextValue = 'ecosystem';
+        break;
       case 'plugin':
         this.setupPluginItem();
         break;
@@ -42,13 +49,15 @@ export class PluginTreeItem extends vscode.TreeItem {
     const config = this.pluginData.config;
     this.iconPath = new vscode.ThemeIcon('extensions', new vscode.ThemeColor('charts.purple'));
     this.description = `v${config.version}`;
-    this.contextValue = 'plugin';
+    this.contextValue = `plugin;${this.pluginData.ecosystem}`;
 
     const tooltipMd = new vscode.MarkdownString();
     tooltipMd.appendMarkdown(`### 🧩 ${config.name}\n\n`);
     tooltipMd.appendMarkdown(`**Version:** ${config.version}\n\n`);
-    tooltipMd.appendMarkdown(`${config.description}\n\n`);
-    if (config.author) {
+    if (config.description) {
+      tooltipMd.appendMarkdown(`${config.description}\n\n`);
+    }
+    if (config.author?.name) {
       tooltipMd.appendMarkdown(`**Author:** ${config.author.name}\n\n`);
     }
     if (config.repository) {
@@ -101,7 +110,11 @@ export class PluginTreeProvider implements vscode.TreeDataProvider<PluginTreeIte
 
   async getChildren(element?: PluginTreeItem): Promise<PluginTreeItem[]> {
     if (!element) {
-      return this.getPluginItems();
+      return this.getRootEcosystems();
+    }
+
+    if (element.itemType === 'ecosystem' && element.ecosystem) {
+      return this.getPluginsForEcosystem(element.ecosystem);
     }
 
     if (element.itemType === 'plugin' && element.pluginData) {
@@ -111,19 +124,40 @@ export class PluginTreeProvider implements vscode.TreeDataProvider<PluginTreeIte
     return [];
   }
 
-  /**
-   * Retorna os plugins como itens raiz.
-   */
-  private async getPluginItems(): Promise<PluginTreeItem[]> {
+  private async getRootEcosystems(): Promise<PluginTreeItem[]> {
     await this.loadPlugins();
+    const ecosystems: PluginTreeItem[] = [];
 
-    return this.plugins.map(plugin => new PluginTreeItem(
-      plugin,
-      null,
-      plugin.config.name,
-      vscode.TreeItemCollapsibleState.Collapsed,
-      'plugin'
+    ecosystems.push(new PluginTreeItem(
+      null, null,
+      '🤖 Claude Ecosystem',
+      vscode.TreeItemCollapsibleState.Expanded,
+      'ecosystem',
+      'claude'
     ));
+
+    ecosystems.push(new PluginTreeItem(
+      null, null,
+      '🌌 Gemini Ecosystem',
+      vscode.TreeItemCollapsibleState.Expanded,
+      'ecosystem',
+      'gemini'
+    ));
+
+    return ecosystems;
+  }
+
+  private getPluginsForEcosystem(ecosystem: Ecosystem): PluginTreeItem[] {
+    return this.plugins
+      .filter(p => p.ecosystem === ecosystem)
+      .map(plugin => new PluginTreeItem(
+        plugin,
+        null,
+        plugin.config.name,
+        plugin.skills.length > 0 ? vscode.TreeItemCollapsibleState.Collapsed : vscode.TreeItemCollapsibleState.None,
+        'plugin',
+        ecosystem
+      ));
   }
 
   /**
@@ -135,19 +169,30 @@ export class PluginTreeProvider implements vscode.TreeDataProvider<PluginTreeIte
       skill,
       skill.metadata.name,
       vscode.TreeItemCollapsibleState.None,
-      'pluginSkill'
+      'pluginSkill',
+      plugin.ecosystem
     ));
   }
 
   /**
-   * Escaneia o diretório de plugins e carrega dados.
+   * Carrega dados dos plugins de ambos ecossistemas.
    */
   private async loadPlugins(): Promise<void> {
     if (this.plugins.length > 0) {
       return;
     }
 
-    const pluginsPath = ConfigService.pluginsPath;
+    await this.loadGeminiPlugins();
+    await this.loadClaudePlugins();
+  }
+
+  private async loadGeminiPlugins(): Promise<void> {
+    const pluginsPath = ConfigService.geminiPluginsPath;
+    
+    if (!(await FileService.existsAsync(pluginsPath))) {
+      return;
+    }
+    
     const dirs = await FileService.listDirectories(pluginsPath);
 
     for (const dirName of dirs) {
@@ -183,6 +228,7 @@ export class PluginTreeProvider implements vscode.TreeDataProvider<PluginTreeIte
 
           pluginSkills.push({
             id: skillDirName,
+            ecosystem: 'gemini',
             metadata: metadata || { name: skillDirName, description: '' },
             dirPath: skillDir,
             skillFilePath,
@@ -196,6 +242,7 @@ export class PluginTreeProvider implements vscode.TreeDataProvider<PluginTreeIte
 
       this.plugins.push({
         id: dirName,
+        ecosystem: 'gemini',
         dirPath: pluginDir,
         config,
         skills: pluginSkills
@@ -203,9 +250,79 @@ export class PluginTreeProvider implements vscode.TreeDataProvider<PluginTreeIte
     }
   }
 
-  /**
-   * Retorna o total de plugins carregados.
-   */
+  private async loadClaudePlugins(): Promise<void> {
+    const claudePluginsConfigPath = ConfigService.claudePluginsConfigPath;
+
+    if (!(await FileService.existsAsync(claudePluginsConfigPath))) {
+      return;
+    }
+
+    try {
+      const installedPlugins = await FileService.readJson<{ plugins?: Record<string, any[]> }>(claudePluginsConfigPath);
+      if (!installedPlugins?.plugins) {
+        return;
+      }
+
+      for (const [pluginKey, instances] of Object.entries(installedPlugins.plugins)) {
+        if (!instances || instances.length === 0) continue;
+        
+        const instance = instances[0];
+        const [pluginName, registry] = pluginKey.split('@');
+
+        const pluginDir = instance.installPath;
+
+        // Claude plugins also have 'skills' inside them
+        const pluginSkills: SkillData[] = [];
+        const skillsDir = path.join(pluginDir, 'skills');
+
+        if (await FileService.existsAsync(skillsDir)) {
+          const skillDirs = await FileService.listDirectories(skillsDir);
+
+          for (const skillDirName of skillDirs) {
+            const skillDir = path.join(skillsDir, skillDirName);
+            const skillFilePath = path.join(skillDir, 'SKILL.md');
+
+            if (!await FileService.existsAsync(skillFilePath)) {
+              continue;
+            }
+
+            const content = await FileService.readText(skillFilePath);
+            const metadata = content ? SkillParser.parseFrontmatter(content) : null;
+            const subfolders = await FileService.listDirectories(skillDir);
+            const rootFiles = await FileService.listFiles(skillDir);
+
+            pluginSkills.push({
+              id: skillDirName,
+              ecosystem: 'claude',
+              metadata: metadata || { name: skillDirName, description: '' },
+              dirPath: skillDir,
+              skillFilePath,
+              enabled: true,
+              source: 'plugin',
+              subfolders,
+              rootFiles
+            });
+          }
+        }
+
+        this.plugins.push({
+          id: pluginKey,
+          ecosystem: 'claude',
+          dirPath: pluginDir,
+          config: {
+            name: pluginName,
+            version: instance.version || 'unknown',
+            description: `Registry: ${registry}`,
+            main: ''
+          },
+          skills: pluginSkills
+        });
+      }
+    } catch (e) {
+      console.error('Failed to parse Claude plugins config:', e);
+    }
+  }
+
   get totalPlugins(): number {
     return this.plugins.length;
   }
