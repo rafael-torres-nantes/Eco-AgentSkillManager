@@ -14,7 +14,7 @@ export class SkillTreeItem extends vscode.TreeItem {
     public readonly skillData: SkillData | null,
     label: string,
     collapsibleState: vscode.TreeItemCollapsibleState,
-    public readonly itemType: 'ecosystem' | 'category' | 'skill' | 'folder' | 'file',
+    public readonly itemType: 'ecosystem' | 'category' | 'skill' | 'folder' | 'file' | 'command',
     public readonly filePath?: string,
     public readonly ecosystem?: Ecosystem
   ) {
@@ -48,6 +48,17 @@ export class SkillTreeItem extends vscode.TreeItem {
 
       case 'file':
         this.setupFileItem();
+        break;
+
+      case 'command':
+        this.iconPath = this.ecosystem === 'claude' 
+          ? new vscode.ThemeIcon('terminal-bash', new vscode.ThemeColor('charts.orange')) 
+          : new vscode.ThemeIcon('terminal', new vscode.ThemeColor('charts.orange'));
+        this.command = {
+          command: this.ecosystem === 'claude' ? 'agentSkillManager.runClaude' : 'agentSkillManager.runAgy',
+          title: 'Launch Agent'
+        };
+        this.contextValue = 'launcher';
         break;
     }
   }
@@ -221,6 +232,18 @@ export class SkillTreeProvider implements vscode.TreeDataProvider<SkillTreeItem>
    */
   private getCategoriesForEcosystem(ecosystem: Ecosystem): SkillTreeItem[] {
     const categories: SkillTreeItem[] = [];
+
+    // Botão de Launch Dinâmico (Sempre visível no topo da árvore)
+    if (ecosystem === 'claude') {
+      categories.push(new SkillTreeItem(
+        null, '▶ Launch Claude Terminal', vscode.TreeItemCollapsibleState.None, 'command', undefined, 'claude'
+      ));
+    } else {
+      categories.push(new SkillTreeItem(
+        null, '▶ Launch Agy Terminal', vscode.TreeItemCollapsibleState.None, 'command', undefined, 'gemini'
+      ));
+    }
+
     const ecoSkills = this.skills.filter(s => s.ecosystem === ecosystem);
     
     const userSkills = ecoSkills.filter(s => s.source === 'user');
