@@ -3,6 +3,7 @@ import * as path from 'path';
 import { SkillTreeProvider, SkillTreeItem } from './providers/SkillTreeProvider.js';
 import { McpTreeProvider, McpTreeItem } from './providers/McpTreeProvider.js';
 import { PluginTreeProvider, PluginTreeItem } from './providers/PluginTreeProvider.js';
+import { AgentTreeProvider } from './providers/AgentTreeProvider.js';
 import { ConfigService } from './services/ConfigService.js';
 import { FileService } from './services/FileService.js';
 import { SkillParser } from './services/SkillParser.js';
@@ -20,6 +21,7 @@ export function activate(context: vscode.ExtensionContext) {
   const skillProvider = new SkillTreeProvider();
   const mcpProvider = new McpTreeProvider();
   const pluginProvider = new PluginTreeProvider();
+  const agentProvider = new AgentTreeProvider();
 
   // Registra tree views com opções avançadas
   const skillTreeView = vscode.window.createTreeView('skillsTreeView', {
@@ -61,6 +63,11 @@ export function activate(context: vscode.ExtensionContext) {
     showCollapseAll: true
   });
 
+  const agentTreeView = vscode.window.createTreeView('agentTreeView', {
+    treeDataProvider: agentProvider,
+    showCollapseAll: true
+  });
+
   const pluginTreeView = vscode.window.createTreeView('pluginsTreeView', {
     treeDataProvider: pluginProvider,
     showCollapseAll: true
@@ -76,7 +83,7 @@ export function activate(context: vscode.ExtensionContext) {
   );
   statusBarItem.command = 'agentSkillManager.openDashboard';
   statusBarItem.tooltip = 'Agent Skill Manager — Click to open dashboard';
-  updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider);
+  updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider);
   statusBarItem.show();
 
   // ============================================================
@@ -88,24 +95,30 @@ export function activate(context: vscode.ExtensionContext) {
     skillProvider.refresh();
     mcpProvider.refresh();
     pluginProvider.refresh();
+    agentProvider.refresh();
     // Atualiza status bar após um delay para dar tempo dos providers carregarem
-    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider), 500);
+    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider), 500);
     vscode.window.showInformationMessage('Agent Skill Manager: All views refreshed');
   });
 
   const refreshSkillsCmd = vscode.commands.registerCommand('agentSkillManager.refreshSkills', () => {
     skillProvider.refresh();
-    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider), 500);
+    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider), 500);
   });
 
   const refreshMcpsCmd = vscode.commands.registerCommand('agentSkillManager.refreshMcps', () => {
     mcpProvider.refresh();
-    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider), 500);
+    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider), 500);
   });
 
   const refreshPluginsCmd = vscode.commands.registerCommand('agentSkillManager.refreshPlugins', () => {
     pluginProvider.refresh();
-    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider), 500);
+    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider), 500);
+  });
+
+  const refreshAgentsCmd = vscode.commands.registerCommand('agentSkillManager.refreshAgents', () => {
+    agentProvider.refresh();
+    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider), 500);
   });
 
   // --- Open Skill File ---
@@ -361,41 +374,62 @@ export function activate(context: vscode.ExtensionContext) {
     () => ConfigService.openSettings()
   );
 
-  // ============================================================
-  // 4. File Watchers (auto-refresh)
-  // ============================================================
 
-  if (ConfigService.autoRefresh) {
-    const createWatchers = (watchPath: string, onEvent: () => void) => {
-      const watcher = vscode.workspace.createFileSystemWatcher(
-        new vscode.RelativePattern(vscode.Uri.file(watchPath), '**/*')
-      );
-      watcher.onDidChange(onEvent);
-      watcher.onDidCreate(onEvent);
-      watcher.onDidDelete(onEvent);
-      context.subscriptions.push(watcher);
-    };
 
-    try { createWatchers(ConfigService.claudeSkillsPath, () => skillProvider.refresh()); } catch(e) {}
-    try { createWatchers(ConfigService.geminiSkillsPath, () => skillProvider.refresh()); } catch(e) {}
-    
-    try { createWatchers(ConfigService.claudeMcpConfigPath, () => mcpProvider.refresh()); } catch(e) {}
-    try { createWatchers(ConfigService.geminiMcpPath, () => mcpProvider.refresh()); } catch(e) {}
+  // --- Watchers para Auto-Refresh ---
+  const watchers: vscode.FileSystemWatcher[] = [];
 
-    try { createWatchers(ConfigService.claudePluginsConfigPath, () => pluginProvider.refresh()); } catch(e) {}
-    try { createWatchers(ConfigService.geminiPluginsPath, () => pluginProvider.refresh()); } catch(e) {}
-  }
+  const updateWatchers = () => {
+    watchers.forEach(w => w.dispose());
+    watchers.length = 0;
 
-  // ============================================================
-  // 5. Configuration Watcher
-  // ============================================================
+    if (ConfigService.autoRefresh) {
+      // Claude
+      if (ConfigService.claudeSkillsPath) {
+        watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(ConfigService.claudeSkillsPath, '**/*')));
+      }
+      if (ConfigService.claudeMcpConfigPath) {
+        watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(path.dirname(ConfigService.claudeMcpConfigPath), path.basename(ConfigService.claudeMcpConfigPath))));
+      }
+      if (ConfigService.claudePluginsConfigPath) {
+        watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(path.dirname(ConfigService.claudePluginsConfigPath), path.basename(ConfigService.claudePluginsConfigPath))));
+      }
+      if (ConfigService.claudeAgentsPath) {
+        watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(ConfigService.claudeAgentsPath, '**/*')));
+      }
+
+      // Gemini
+      if (ConfigService.geminiSkillsPath) {
+        watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(ConfigService.geminiSkillsPath, '**/*')));
+      }
+      if (ConfigService.geminiMcpPath) {
+        watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(ConfigService.geminiMcpPath, '**/*')));
+      }
+      if (ConfigService.geminiPluginsPath) {
+        watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(ConfigService.geminiPluginsPath, '**/*')));
+      }
+      if (ConfigService.geminiAgentsPath) {
+        watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(ConfigService.geminiAgentsPath, '**/*')));
+      }
+
+      watchers.forEach(w => {
+        w.onDidChange(() => { skillProvider.refresh(); mcpProvider.refresh(); pluginProvider.refresh(); agentProvider.refresh(); });
+        w.onDidCreate(() => { skillProvider.refresh(); mcpProvider.refresh(); pluginProvider.refresh(); agentProvider.refresh(); });
+        w.onDidDelete(() => { skillProvider.refresh(); mcpProvider.refresh(); pluginProvider.refresh(); agentProvider.refresh(); });
+      });
+    }
+  };
 
   const configWatcher = ConfigService.watchConfiguration(() => {
     skillProvider.refresh();
     mcpProvider.refresh();
     pluginProvider.refresh();
-    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider), 500);
+    agentProvider.refresh();
+    updateWatchers();
+    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider), 500);
   });
+  
+  updateWatchers();
 
   // ============================================================
   // 6. Registra tudo nos subscriptions
@@ -404,11 +438,13 @@ export function activate(context: vscode.ExtensionContext) {
   context.subscriptions.push(
     skillTreeView,
     mcpTreeView,
+    agentTreeView,
     pluginTreeView,
     statusBarItem,
     refreshAllCmd,
     refreshSkillsCmd,
     refreshMcpsCmd,
+    refreshAgentsCmd,
     refreshPluginsCmd,
     openSkillFileCmd,
     toggleSkillCmd,
@@ -436,12 +472,14 @@ function updateStatusBar(
   item: vscode.StatusBarItem,
   skillProvider: SkillTreeProvider,
   mcpProvider: McpTreeProvider,
-  pluginProvider: PluginTreeProvider
+  pluginProvider: PluginTreeProvider,
+  agentProvider: AgentTreeProvider
 ): void {
   const skills = skillProvider.totalSkills;
   const mcps = mcpProvider.totalServers;
   const plugins = pluginProvider.totalPlugins;
-  item.text = `$(sparkle) ${skills} Skills | $(plug) ${mcps} MCPs | $(extensions) ${plugins} Plugins`;
+  const agents = agentProvider.totalAgents;
+  item.text = `$(sparkle) ${skills} Skills | $(plug) ${mcps} MCPs | $(robot) ${agents} Agents | $(extensions) ${plugins} Plugins`;
 }
 
 export function deactivate() {

@@ -38,9 +38,21 @@ export class ConfigService {
     return configured && configured.trim() !== '' ? configured : path.join(this.homedir, '.claude.json');
   }
 
+  static get claudeAgentsPath(): string {
+    const configured = vscode.workspace.getConfiguration(this.SECTION).get<string>('claude.agentsPath', '');
+    return configured && configured.trim() !== '' ? configured : path.join(this.homedir, '.claude', 'agents');
+  }
+
+  // --- GEMINI (Antigravity) ---
+
   static get geminiMcpPath(): string {
     const configured = vscode.workspace.getConfiguration(this.SECTION).get<string>('gemini.mcpPath', '');
     return configured && configured.trim() !== '' ? configured : path.join(this.homedir, '.gemini', 'antigravity-cli', 'mcp');
+  }
+
+  static get geminiAgentsPath(): string {
+    const configured = vscode.workspace.getConfiguration(this.SECTION).get<string>('gemini.agentsPath', '');
+    return configured && configured.trim() !== '' ? configured : path.join(this.homedir, '.gemini', 'config', 'agents');
   }
 
   // --- Plugins ---

@@ -51,6 +51,11 @@
           "visibility": "visible"
         },
         {
+          "id": "agentTreeView",
+          "name": "Agents",
+          "visibility": "visible"
+        },
+        {
           "id": "pluginsTreeView",
           "name": "Plugins",
           "visibility": "visible"
@@ -65,6 +70,10 @@
       {
         "view": "mcpTreeView",
         "contents": "Nenhum servidor MCP encontrado.\n[Configurar Paths](command:agentSkillManager.openSettings)"
+      },
+      {
+        "view": "agentTreeView",
+        "contents": "Nenhum agente encontrado.\n[Configurar Paths](command:agentSkillManager.openSettings)"
       },
       {
         "view": "pluginsTreeView",
@@ -87,6 +96,12 @@
       {
         "command": "agentSkillManager.refreshMcps",
         "title": "Refresh MCPs",
+        "category": "Agent Skill Manager",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "agentSkillManager.refreshAgents",
+        "title": "Refresh Agents",
         "category": "Agent Skill Manager",
         "icon": "$(refresh)"
       },
@@ -205,6 +220,11 @@
         {
           "command": "agentSkillManager.refreshMcps",
           "when": "view == mcpTreeView",
+          "group": "navigation@1"
+        },
+        {
+          "command": "agentSkillManager.refreshAgents",
+          "when": "view == agentTreeView",
           "group": "navigation@1"
         },
         {
