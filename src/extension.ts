@@ -386,30 +386,30 @@ export function activate(context: vscode.ExtensionContext) {
     if (ConfigService.autoRefresh) {
       // Claude
       if (ConfigService.claudeSkillsPath) {
-        watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(ConfigService.claudeSkillsPath, '**/*')));
+        watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(ConfigService.claudeSkillsPath), '**/*')));
       }
       if (ConfigService.claudeMcpConfigPath) {
-        watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(path.dirname(ConfigService.claudeMcpConfigPath), path.basename(ConfigService.claudeMcpConfigPath))));
+        watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(path.dirname(ConfigService.claudeMcpConfigPath)), path.basename(ConfigService.claudeMcpConfigPath))));
       }
       if (ConfigService.claudePluginsConfigPath) {
-        watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(path.dirname(ConfigService.claudePluginsConfigPath), path.basename(ConfigService.claudePluginsConfigPath))));
+        watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(path.dirname(ConfigService.claudePluginsConfigPath)), path.basename(ConfigService.claudePluginsConfigPath))));
       }
       if (ConfigService.claudeAgentsPath) {
-        watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(ConfigService.claudeAgentsPath, '**/*')));
+        watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(ConfigService.claudeAgentsPath), '**/*')));
       }
 
       // Gemini
       if (ConfigService.geminiSkillsPath) {
-        watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(ConfigService.geminiSkillsPath, '**/*')));
+        watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(ConfigService.geminiSkillsPath), '**/*')));
       }
       if (ConfigService.geminiMcpPath) {
-        watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(ConfigService.geminiMcpPath, '**/*')));
+        watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(ConfigService.geminiMcpPath), '**/*')));
       }
       if (ConfigService.geminiPluginsPath) {
-        watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(ConfigService.geminiPluginsPath, '**/*')));
+        watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(ConfigService.geminiPluginsPath), '**/*')));
       }
       if (ConfigService.geminiAgentsPath) {
-        watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(ConfigService.geminiAgentsPath, '**/*')));
+        watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(ConfigService.geminiAgentsPath), '**/*')));
       }
 
       watchers.forEach(w => {
