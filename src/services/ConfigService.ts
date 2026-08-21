@@ -9,10 +9,16 @@ import { Ecosystem } from '../models/types.js';
  */
 export class ConfigService {
   private static readonly SECTION = 'agentSkillManager';
+  private static _extensionPath: string | null = null;
 
   /** Retorna o home directory do usuário */
   private static get homedir(): string {
     return os.homedir();
+  }
+
+  /** Define o caminho de instalação da extensão (chamado 1x em activate()). */
+  static setExtensionPath(extensionPath: string): void {
+    this._extensionPath = extensionPath;
   }
 
   // --- Skills ---
@@ -72,6 +78,22 @@ export class ConfigService {
   static get geminiBuiltinSkillsPath(): string {
     const configured = vscode.workspace.getConfiguration(this.SECTION).get<string>('gemini.builtinSkillsPath', '');
     return configured && configured.trim() !== '' ? configured : path.join(this.homedir, '.gemini', 'antigravity-cli', 'builtin', 'skills');
+  }
+
+  // --- Rotinas / Loops ---
+
+  /**
+   * Caminho para os scripts .ps1 do AI Ecosystem Control.
+   * Se vazio, assume a pasta irmã da própria extensão (convenção de repos
+   * lado a lado do Rafael) — sem depender de letra de drive fixa.
+   */
+  static get aiEcosystemScriptsPath(): string {
+    const configured = vscode.workspace.getConfiguration(this.SECTION).get<string>('aiEcosystem.scriptsPath', '');
+    if (configured && configured.trim() !== '') {
+      return configured;
+    }
+    const base = this._extensionPath ? path.dirname(this._extensionPath) : this.homedir;
+    return path.join(base, 'Project-AIEcosystemControl', 'scripts');
   }
 
   // --- Geral ---

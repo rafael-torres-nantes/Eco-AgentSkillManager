@@ -86,3 +86,18 @@ export interface PluginConfig {
   license?: string;
   keywords?: string[];
 }
+
+/** Identifica qual das 3 fontes de "coisa que roda sozinha" um nó de rotina representa. */
+export type RoutineSourceId = 'cloud' | 'loop' | 'script';
+
+/** Representação de um script .ps1 do AI Ecosystem Control */
+export interface ScriptData {
+  /** Caminho relativo à raiz de scripts (ex.: "backup/backup.ps1"), usado como id estável */
+  id: string;
+  /** Nome do arquivo (ex.: "backup.ps1") */
+  name: string;
+  /** Subpasta relativa onde o script vive (ex.: "backup"), vazio se estiver na raiz */
+  relativeDir: string;
+  /** Caminho absoluto do arquivo .ps1 */
+  fullPath: string;
+}

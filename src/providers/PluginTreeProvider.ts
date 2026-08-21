@@ -4,6 +4,7 @@ import { PluginData, PluginConfig, SkillData, Ecosystem } from '../models/types.
 import { ConfigService } from '../services/ConfigService.js';
 import { FileService } from '../services/FileService.js';
 import { SkillParser } from '../services/SkillParser.js';
+import { IconService } from '../services/IconService.js';
 
 /**
  * Item da tree view de plugins.
@@ -47,8 +48,9 @@ export class PluginTreeItem extends vscode.TreeItem {
     if (!this.pluginData) {return;}
 
     const config = this.pluginData.config;
-    this.iconPath = new vscode.ThemeIcon('extensions', new vscode.ThemeColor('charts.purple'));
-    this.description = `v${config.version}`;
+    this.iconPath = IconService.get('plugin');
+    const skillCount = this.pluginData.skills.length;
+    this.description = `v${config.version}${skillCount > 0 ? ` · ${skillCount} skills` : ''}`;
     this.contextValue = `plugin;${this.pluginData.ecosystem}`;
 
     const tooltipMd = new vscode.MarkdownString();
@@ -73,7 +75,7 @@ export class PluginTreeItem extends vscode.TreeItem {
   private setupPluginSkillItem(): void {
     if (!this.pluginSkillData) {return;}
 
-    this.iconPath = new vscode.ThemeIcon('sparkle', new vscode.ThemeColor('charts.orange'));
+    this.iconPath = IconService.get('skill-active');
     this.contextValue = 'pluginSkill';
 
     const desc = this.pluginSkillData.metadata.description.length > 60
@@ -317,8 +319,7 @@ export class PluginTreeProvider implements vscode.TreeDataProvider<PluginTreeIte
           config: {
             name: pluginName,
             version: instance.version || 'unknown',
-            description: `Registry: ${registry}`,
-            main: ''
+            description: `Registry: ${registry}`
           },
           skills: pluginSkills
         });

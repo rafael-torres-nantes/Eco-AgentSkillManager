@@ -23,9 +23,14 @@
 
 ## Fase 2 — Refinamentos
 - [ ] Melhorar parsing de frontmatter para multi-line descriptions
-- [ ] Adicionar badges dinâmicos no tree view
-- [ ] Feedback visual ao toggle (decorations)
-- [ ] Melhorar ícones por tipo de skill
+- [x] Adicionar badges dinâmicos no tree view (contagem de arquivos/skills, status de docs)
+- [x] Feedback visual ao toggle (ícone/tooltip atualizados antes do refresh completo)
+- [x] Melhorar ícones por tipo de skill (8 SVGs próprios em `resources/icons/`, paleta fixa por categoria)
+
+## Fase 2.5 — Routines & Loops (Tree View)
+- [x] 5ª tree view "Routines & Loops" com 3 fontes: rotinas cloud (RemoteTrigger, placeholder),
+      loops locais (/loop, estado vazio explícito), scripts do AI Ecosystem Control (fonte real)
+- [x] Comando "Run Script" abrindo terminal integrado
 
 ## Fase 3 — Webview Dashboard
 - [ ] Painel com visão geral do ecossistema

@@ -3,6 +3,7 @@ import * as path from 'path';
 import { Ecosystem } from '../models/types.js';
 import { ConfigService } from '../services/ConfigService.js';
 import { FileService } from '../services/FileService.js';
+import { IconService } from '../services/IconService.js';
 
 export class AgentTreeItem extends vscode.TreeItem {
   constructor(
@@ -27,9 +28,7 @@ export class AgentTreeItem extends vscode.TreeItem {
         break;
 
       case 'agent':
-        this.iconPath = this.isEnabled 
-          ? new vscode.ThemeIcon('robot', new vscode.ThemeColor('charts.green'))
-          : new vscode.ThemeIcon('circle-slash', new vscode.ThemeColor('disabledForeground'));
+        this.iconPath = IconService.get('agent');
         this.contextValue = 'agent';
         this.description = this.isEnabled ? '' : '(desativado)';
 
@@ -139,7 +138,7 @@ export class AgentTreeProvider implements vscode.TreeDataProvider<AgentTreeItem>
       const isDisabled = file.endsWith('.disabled');
       
       if (isMd || isJson || isDisabled) {
-        let label = file.replace('.md', '').replace('.json', '').replace('.disabled', '');
+        const label = file.replace('.md', '').replace('.json', '').replace('.disabled', '');
         const fullPath = path.join(dirPath, file);
         items.push(new AgentTreeItem(
           label,

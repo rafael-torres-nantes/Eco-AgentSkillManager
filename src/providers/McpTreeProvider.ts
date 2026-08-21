@@ -1,8 +1,9 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
-import { McpServerData, McpToolData } from '../models/types.js';
+import { McpServerData, McpToolData, Ecosystem } from '../models/types.js';
 import { ConfigService } from '../services/ConfigService.js';
 import { FileService } from '../services/FileService.js';
+import { IconService } from '../services/IconService.js';
 
 /**
  * Item da tree view de servidores MCP.
@@ -44,14 +45,15 @@ export class McpTreeItem extends vscode.TreeItem {
   private setupServerItem(): void {
     if (!this.serverData) {return;}
 
-    this.iconPath = new vscode.ThemeIcon('plug', new vscode.ThemeColor('charts.blue'));
-    
+    this.iconPath = IconService.get('mcp');
+
+    const docsBadge = this.serverData.hasInstructions ? ' · 📄 docs' : '';
     if (this.serverData.ecosystem === 'gemini') {
-      this.description = `${this.serverData.tools.length} tools`;
+      this.description = `${this.serverData.tools.length} tools${docsBadge}`;
     } else {
-      this.description = `Claude Config`;
+      this.description = `Claude Config${docsBadge}`;
     }
-    
+
     this.contextValue = `mcpServer;${this.serverData.ecosystem}`;
 
     const tooltipMd = new vscode.MarkdownString();

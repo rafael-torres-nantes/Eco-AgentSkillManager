@@ -4,15 +4,20 @@ import { SkillTreeProvider, SkillTreeItem } from './providers/SkillTreeProvider.
 import { McpTreeProvider, McpTreeItem } from './providers/McpTreeProvider.js';
 import { PluginTreeProvider, PluginTreeItem } from './providers/PluginTreeProvider.js';
 import { AgentTreeProvider } from './providers/AgentTreeProvider.js';
+import { RoutineTreeProvider, RoutineTreeItem } from './providers/RoutineTreeProvider.js';
 import { ConfigService } from './services/ConfigService.js';
 import { FileService } from './services/FileService.js';
 import { SkillParser } from './services/SkillParser.js';
+import { IconService } from './services/IconService.js';
 
 /**
  * Ponto de entrada da extensão Agent Skill Manager.
  * Registra providers, comandos, watchers e status bar.
  */
 export function activate(context: vscode.ExtensionContext) {
+
+  ConfigService.setExtensionPath(context.extensionPath);
+  IconService.init(context.extensionPath);
 
   // ============================================================
   // 1. Inicializa os TreeDataProviders
@@ -22,6 +27,7 @@ export function activate(context: vscode.ExtensionContext) {
   const mcpProvider = new McpTreeProvider();
   const pluginProvider = new PluginTreeProvider();
   const agentProvider = new AgentTreeProvider();
+  const routineProvider = new RoutineTreeProvider();
 
   // Registra tree views com opções avançadas
   const skillTreeView = vscode.window.createTreeView('skillsTreeView', {
@@ -47,8 +53,10 @@ export function activate(context: vscode.ExtensionContext) {
         try {
           if (state === vscode.TreeItemCheckboxState.Checked && !data.enabled) {
             await FileService.rename(disabledPath, enabledPath);
+            applyOptimisticToggle(item, true, skillProvider);
           } else if (state === vscode.TreeItemCheckboxState.Unchecked && data.enabled) {
             await FileService.rename(enabledPath, disabledPath);
+            applyOptimisticToggle(item, false, skillProvider);
           }
         } catch (err) {
           vscode.window.showErrorMessage(`Erro ao alternar skill: ${err}`);
@@ -73,6 +81,11 @@ export function activate(context: vscode.ExtensionContext) {
     showCollapseAll: true
   });
 
+  const routineTreeView = vscode.window.createTreeView('routinesTreeView', {
+    treeDataProvider: routineProvider,
+    showCollapseAll: true
+  });
+
   // ============================================================
   // 2. Status Bar
   // ============================================================
@@ -83,7 +96,7 @@ export function activate(context: vscode.ExtensionContext) {
   );
   statusBarItem.command = 'agentSkillManager.openDashboard';
   statusBarItem.tooltip = 'Agent Skill Manager — Click to open dashboard';
-  updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider);
+  updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider, routineProvider);
   statusBarItem.show();
 
   // ============================================================
@@ -96,29 +109,35 @@ export function activate(context: vscode.ExtensionContext) {
     mcpProvider.refresh();
     pluginProvider.refresh();
     agentProvider.refresh();
+    routineProvider.refresh();
     // Atualiza status bar após um delay para dar tempo dos providers carregarem
-    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider), 500);
+    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider, routineProvider), 500);
     vscode.window.showInformationMessage('Agent Skill Manager: All views refreshed');
   });
 
   const refreshSkillsCmd = vscode.commands.registerCommand('agentSkillManager.refreshSkills', () => {
     skillProvider.refresh();
-    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider), 500);
+    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider, routineProvider), 500);
   });
 
   const refreshMcpsCmd = vscode.commands.registerCommand('agentSkillManager.refreshMcps', () => {
     mcpProvider.refresh();
-    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider), 500);
+    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider, routineProvider), 500);
   });
 
   const refreshPluginsCmd = vscode.commands.registerCommand('agentSkillManager.refreshPlugins', () => {
     pluginProvider.refresh();
-    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider), 500);
+    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider, routineProvider), 500);
   });
 
   const refreshAgentsCmd = vscode.commands.registerCommand('agentSkillManager.refreshAgents', () => {
     agentProvider.refresh();
-    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider), 500);
+    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider, routineProvider), 500);
+  });
+
+  const refreshRoutinesCmd = vscode.commands.registerCommand('agentSkillManager.refreshRoutines', () => {
+    routineProvider.refresh();
+    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider, routineProvider), 500);
   });
 
   // --- Open Skill File ---
@@ -147,10 +166,12 @@ export function activate(context: vscode.ExtensionContext) {
         if (data.enabled) {
           // Desativar: renomeia SKILL.md → SKILL.md.disabled
           await FileService.rename(enabledPath, disabledPath);
+          applyOptimisticToggle(item, false, skillProvider);
           vscode.window.showInformationMessage(`Skill "${data.metadata.name}" desativada`);
         } else {
           // Ativar: renomeia SKILL.md.disabled → SKILL.md
           await FileService.rename(disabledPath, enabledPath);
+          applyOptimisticToggle(item, true, skillProvider);
           vscode.window.showInformationMessage(`Skill "${data.metadata.name}" ativada`);
         }
         skillProvider.refresh();
@@ -315,7 +336,7 @@ export function activate(context: vscode.ExtensionContext) {
   const searchSkillsCmd = vscode.commands.registerCommand(
     'agentSkillManager.searchSkills',
     async () => {
-      let allSkills: {label: string, description: string, detail: string}[] = [];
+      const allSkills: {label: string, description: string, detail: string}[] = [];
 
       try {
         const claudeDirs = await FileService.listDirectories(ConfigService.claudeSkillsPath);
@@ -374,6 +395,18 @@ export function activate(context: vscode.ExtensionContext) {
     () => ConfigService.openSettings()
   );
 
+  // --- Run Script (AI Ecosystem Control) ---
+  const runScriptCmd = vscode.commands.registerCommand(
+    'agentSkillManager.runScript',
+    (item?: RoutineTreeItem) => {
+      if (!item?.scriptData?.fullPath) {return;}
+
+      const terminal = vscode.window.createTerminal(`Script: ${item.scriptData.name}`);
+      terminal.show();
+      terminal.sendText(`& "${item.scriptData.fullPath}"`);
+    }
+  );
+
 
 
   // --- Watchers para Auto-Refresh ---
@@ -412,10 +445,15 @@ export function activate(context: vscode.ExtensionContext) {
         watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(ConfigService.geminiAgentsPath), '**/*')));
       }
 
+      // Rotinas — scripts do AI Ecosystem Control
+      if (ConfigService.aiEcosystemScriptsPath) {
+        watchers.push(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(ConfigService.aiEcosystemScriptsPath), '**/*.ps1')));
+      }
+
       watchers.forEach(w => {
-        w.onDidChange(() => { skillProvider.refresh(); mcpProvider.refresh(); pluginProvider.refresh(); agentProvider.refresh(); });
-        w.onDidCreate(() => { skillProvider.refresh(); mcpProvider.refresh(); pluginProvider.refresh(); agentProvider.refresh(); });
-        w.onDidDelete(() => { skillProvider.refresh(); mcpProvider.refresh(); pluginProvider.refresh(); agentProvider.refresh(); });
+        w.onDidChange(() => { skillProvider.refresh(); mcpProvider.refresh(); pluginProvider.refresh(); agentProvider.refresh(); routineProvider.refresh(); });
+        w.onDidCreate(() => { skillProvider.refresh(); mcpProvider.refresh(); pluginProvider.refresh(); agentProvider.refresh(); routineProvider.refresh(); });
+        w.onDidDelete(() => { skillProvider.refresh(); mcpProvider.refresh(); pluginProvider.refresh(); agentProvider.refresh(); routineProvider.refresh(); });
       });
     }
   };
@@ -425,8 +463,9 @@ export function activate(context: vscode.ExtensionContext) {
     mcpProvider.refresh();
     pluginProvider.refresh();
     agentProvider.refresh();
+    routineProvider.refresh();
     updateWatchers();
-    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider), 500);
+    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider, routineProvider), 500);
   });
   
   updateWatchers();
@@ -440,12 +479,14 @@ export function activate(context: vscode.ExtensionContext) {
     mcpTreeView,
     agentTreeView,
     pluginTreeView,
+    routineTreeView,
     statusBarItem,
     refreshAllCmd,
     refreshSkillsCmd,
     refreshMcpsCmd,
     refreshAgentsCmd,
     refreshPluginsCmd,
+    refreshRoutinesCmd,
     openSkillFileCmd,
     toggleSkillCmd,
     createSkillCmd,
@@ -458,6 +499,7 @@ export function activate(context: vscode.ExtensionContext) {
     searchSkillsCmd,
     runAgyCmd,
     runClaudeCmd,
+    runScriptCmd,
     openSettingsCmd,
     configWatcher
   );
@@ -473,13 +515,27 @@ function updateStatusBar(
   skillProvider: SkillTreeProvider,
   mcpProvider: McpTreeProvider,
   pluginProvider: PluginTreeProvider,
-  agentProvider: AgentTreeProvider
+  agentProvider: AgentTreeProvider,
+  routineProvider: RoutineTreeProvider
 ): void {
   const skills = skillProvider.totalSkills;
   const mcps = mcpProvider.totalServers;
   const plugins = pluginProvider.totalPlugins;
   const agents = agentProvider.totalAgents;
-  item.text = `$(sparkle) ${skills} Skills | $(plug) ${mcps} MCPs | $(robot) ${agents} Agents | $(extensions) ${plugins} Plugins`;
+  const routines = routineProvider.totalScripts;
+  item.text = `$(sparkle) ${skills} Skills | $(plug) ${mcps} MCPs | $(robot) ${agents} Agents | $(extensions) ${plugins} Plugins | $(sync) ${routines} Rotinas`;
+}
+
+/**
+ * Aplica feedback visual imediato ao togglar uma skill (ícone/tooltip do item
+ * já refletem o novo estado antes do refresh completo do provider reconciliar
+ * com o filesystem).
+ */
+function applyOptimisticToggle(item: SkillTreeItem, enabled: boolean, provider: SkillTreeProvider): void {
+  if (!item.skillData) {return;}
+  item.skillData.enabled = enabled;
+  item.refreshVisual();
+  provider.notifyItemChanged(item);
 }
 
 export function deactivate() {

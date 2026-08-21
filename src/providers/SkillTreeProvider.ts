@@ -4,6 +4,7 @@ import { SkillData, SkillSource, Ecosystem } from '../models/types.js';
 import { ConfigService } from '../services/ConfigService.js';
 import { FileService } from '../services/FileService.js';
 import { SkillParser } from '../services/SkillParser.js';
+import { IconService } from '../services/IconService.js';
 
 /**
  * Item da tree view de skills.
@@ -19,6 +20,11 @@ export class SkillTreeItem extends vscode.TreeItem {
     public readonly ecosystem?: Ecosystem
   ) {
     super(label, collapsibleState);
+    this.setupItem();
+  }
+
+  /** Reaplica ícone/tooltip/description sem esperar o refresh completo do provider (feedback otimista de toggle). */
+  public refreshVisual(): void {
     this.setupItem();
   }
 
@@ -68,31 +74,29 @@ export class SkillTreeItem extends vscode.TreeItem {
     const isBuiltin = data.source === 'builtin';
     const isPlugin = data.source === 'plugin';
 
-    this.checkboxState = isEnabled 
-      ? vscode.TreeItemCheckboxState.Checked 
+    this.checkboxState = isEnabled
+      ? vscode.TreeItemCheckboxState.Checked
       : vscode.TreeItemCheckboxState.Unchecked;
 
-    if (isBuiltin) {
-      this.iconPath = new vscode.ThemeIcon('tools', new vscode.ThemeColor('charts.green'));
-    } else if (isPlugin) {
-      this.iconPath = new vscode.ThemeIcon('extensions', new vscode.ThemeColor('charts.purple'));
-    } else {
-      this.iconPath = isEnabled
-        ? new vscode.ThemeIcon('sparkle', new vscode.ThemeColor('charts.blue'))
-        : new vscode.ThemeIcon('circle-slash', new vscode.ThemeColor('disabledForeground'));
-    }
+    this.iconPath = isEnabled
+      ? IconService.get('skill-active')
+      : IconService.get('skill-disabled');
 
     const descPreview = data.metadata.description.length > 60
       ? data.metadata.description.substring(0, 60) + '...'
       : data.metadata.description;
-    
-    this.description = descPreview;
+
+    const fileCount = data.subfolders.length + data.rootFiles.length;
+    const badge = fileCount > 0 ? `(${fileCount}) ` : '';
+    this.description = `${badge}${descPreview}`;
 
     const tooltipMd = new vscode.MarkdownString();
     tooltipMd.appendMarkdown(`### ${isBuiltin ? '🛠️' : isPlugin ? '🧩' : '✨'} ${data.metadata.name}\n\n`);
     tooltipMd.appendMarkdown(`${data.metadata.description}\n\n`);
+    tooltipMd.appendMarkdown(`**Status:** ${isEnabled ? '✅ Ativa' : '⛔ Desativada'}\n`);
     tooltipMd.appendMarkdown(`**Source:** ${data.source}\n`);
     tooltipMd.appendMarkdown(`**Ecosystem:** ${data.ecosystem}\n`);
+    tooltipMd.appendMarkdown(`**Arquivos:** ${fileCount}\n`);
     if (data.metadata.allowedTools) {
       tooltipMd.appendMarkdown(`**Tools:** \`${data.metadata.allowedTools}\`\n`);
     }
@@ -167,6 +171,11 @@ export class SkillTreeProvider implements vscode.TreeDataProvider<SkillTreeItem>
       this.skills = [];
       this._onDidChangeTreeData.fire();
     }, 100);
+  }
+
+  /** Dispara um repaint granular de um único item, sem invalidar o cache (feedback otimista). */
+  notifyItemChanged(item: SkillTreeItem): void {
+    this._onDidChangeTreeData.fire(item);
   }
 
   getTreeItem(element: SkillTreeItem): vscode.TreeItem {
