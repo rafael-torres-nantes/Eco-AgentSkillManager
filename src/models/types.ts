@@ -4,6 +4,9 @@
 
 export type Ecosystem = 'claude' | 'gemini';
 
+/** Status de conexão de um servidor MCP reportado pelo `claude mcp list` */
+export type McpConnectionStatus = 'connected' | 'failed' | 'needsAuth' | 'pending' | 'unknown';
+
 /** Dados parseados do frontmatter YAML de um SKILL.md */
 export interface SkillMetadata {
   name: string;
@@ -47,6 +50,10 @@ export interface McpServerData {
   tools: McpToolData[];
   /** Se tem instructions.md */
   hasInstructions: boolean;
+  /** Status de conexão (apenas ecossistema claude, via `claude mcp list`) */
+  status?: McpConnectionStatus;
+  /** Texto de status bruto reportado pelo CLI */
+  statusText?: string;
 }
 
 /** Representação de uma tool de MCP */
