@@ -93,7 +93,7 @@ export class ConfigService {
       return configured;
     }
     const base = this._extensionPath ? path.dirname(this._extensionPath) : this.homedir;
-    return path.join(base, 'Project-AIEcosystemControl', 'scripts');
+    return path.join(base, 'Eco-AIEcosystemControl', 'scripts');
   }
 
   // --- Geral ---

@@ -9,7 +9,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/rafael-torres-nantes/Project-AgentSkillManager"
+    "url": "https://github.com/rafael-torres-nantes/Eco-AgentSkillManager"
   },
   "engines": {
     "vscode": "^1.85.0"
@@ -365,7 +365,7 @@
         "agentSkillManager.aiEcosystem.scriptsPath": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Caminho absoluto para os scripts `.ps1` do AI Ecosystem Control. Se vazio, assume a pasta `Project-AIEcosystemControl/scripts` irmã da própria extensão."
+          "markdownDescription": "Caminho absoluto para os scripts `.ps1` do AI Ecosystem Control. Se vazio, assume a pasta `Eco-AIEcosystemControl/scripts` irmã da própria extensão."
         },
         "agentSkillManager.autoRefresh": {
           "type": "boolean",
