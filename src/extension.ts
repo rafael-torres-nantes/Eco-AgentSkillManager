@@ -97,8 +97,23 @@ export function activate(context: vscode.ExtensionContext) {
   );
   statusBarItem.command = 'agentSkillManager.openDashboard';
   statusBarItem.tooltip = 'Agent Skill Manager — Click to open dashboard';
-  updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider, routineProvider);
+  const atualizarBarra = () => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider, routineProvider);
+  void atualizarBarra();
   statusBarItem.show();
+
+  // Todo refresh avisa aqui, inclusive o dos observadores de arquivo, que chegam em rajada.
+  let esperaDaBarra: NodeJS.Timeout | undefined;
+  const agendarBarra = () => {
+    clearTimeout(esperaDaBarra);
+    esperaDaBarra = setTimeout(atualizarBarra, 500);
+  };
+  context.subscriptions.push(
+    skillProvider.onDidChangeTreeData(agendarBarra),
+    mcpProvider.onDidChangeTreeData(agendarBarra),
+    pluginProvider.onDidChangeTreeData(agendarBarra),
+    agentProvider.onDidChangeTreeData(agendarBarra),
+    routineProvider.onDidChangeTreeData(agendarBarra)
+  );
 
   // ============================================================
   // 3. Registra Comandos
@@ -111,34 +126,27 @@ export function activate(context: vscode.ExtensionContext) {
     pluginProvider.refresh();
     agentProvider.refresh();
     routineProvider.refresh();
-    // Atualiza status bar após um delay para dar tempo dos providers carregarem
-    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider, routineProvider), 500);
     vscode.window.showInformationMessage('Agent Skill Manager: All views refreshed');
   });
 
   const refreshSkillsCmd = vscode.commands.registerCommand('agentSkillManager.refreshSkills', () => {
     skillProvider.refresh();
-    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider, routineProvider), 500);
   });
 
   const refreshMcpsCmd = vscode.commands.registerCommand('agentSkillManager.refreshMcps', () => {
     mcpProvider.refresh();
-    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider, routineProvider), 500);
   });
 
   const refreshPluginsCmd = vscode.commands.registerCommand('agentSkillManager.refreshPlugins', () => {
     pluginProvider.refresh();
-    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider, routineProvider), 500);
   });
 
   const refreshAgentsCmd = vscode.commands.registerCommand('agentSkillManager.refreshAgents', () => {
     agentProvider.refresh();
-    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider, routineProvider), 500);
   });
 
   const refreshRoutinesCmd = vscode.commands.registerCommand('agentSkillManager.refreshRoutines', () => {
     routineProvider.refresh();
-    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider, routineProvider), 500);
   });
 
   // --- Open Skill File ---
@@ -466,7 +474,6 @@ export function activate(context: vscode.ExtensionContext) {
     agentProvider.refresh();
     routineProvider.refresh();
     updateWatchers();
-    setTimeout(() => updateStatusBar(statusBarItem, skillProvider, mcpProvider, pluginProvider, agentProvider, routineProvider), 500);
   });
   
   updateWatchers();
@@ -511,14 +518,22 @@ export function activate(context: vscode.ExtensionContext) {
 /**
  * Atualiza o texto da status bar com contagens.
  */
-function updateStatusBar(
+async function updateStatusBar(
   item: vscode.StatusBarItem,
   skillProvider: SkillTreeProvider,
   mcpProvider: McpTreeProvider,
   pluginProvider: PluginTreeProvider,
   agentProvider: AgentTreeProvider,
   routineProvider: RoutineTreeProvider
-): void {
+): Promise<void> {
+  // Cada view só carrega quando aparece: sem isto, a barra mostraria 0 até abrir todas.
+  await Promise.allSettled([
+    skillProvider.loadAllSkills(),
+    mcpProvider.loadServers(),
+    pluginProvider.loadPlugins(),
+    agentProvider.loadAgents(),
+    routineProvider.loadScripts()
+  ]);
   const skills = skillProvider.totalSkills;
   const mcps = mcpProvider.totalServers;
   const plugins = pluginProvider.totalPlugins;

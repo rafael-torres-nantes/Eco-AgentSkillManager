@@ -180,16 +180,19 @@ export class PluginTreeProvider implements vscode.TreeDataProvider<PluginTreeIte
   /**
    * Carrega dados dos plugins de ambos ecossistemas.
    */
-  private async loadPlugins(): Promise<void> {
+  async loadPlugins(): Promise<void> {
     if (this.plugins.length > 0) {
       return;
     }
 
-    await this.loadGeminiPlugins();
-    await this.loadClaudePlugins();
+    // Troca a lista inteira no fim: refresh ou outra carga no meio não a deixa pela metade nem em dobro.
+    const lista: PluginData[] = [];
+    await this.loadGeminiPlugins(lista);
+    await this.loadClaudePlugins(lista);
+    this.plugins = lista;
   }
 
-  private async loadGeminiPlugins(): Promise<void> {
+  private async loadGeminiPlugins(lista: PluginData[]): Promise<void> {
     const pluginsPath = ConfigService.geminiPluginsPath;
     
     if (!(await FileService.existsAsync(pluginsPath))) {
@@ -245,7 +248,7 @@ export class PluginTreeProvider implements vscode.TreeDataProvider<PluginTreeIte
 
       pluginSkills.sort((a, b) => a.metadata.name.localeCompare(b.metadata.name));
 
-      this.plugins.push({
+      lista.push({
         id: dirName,
         ecosystem: 'gemini',
         dirPath: pluginDir,
@@ -255,7 +258,7 @@ export class PluginTreeProvider implements vscode.TreeDataProvider<PluginTreeIte
     }
   }
 
-  private async loadClaudePlugins(): Promise<void> {
+  private async loadClaudePlugins(lista: PluginData[]): Promise<void> {
     const claudePluginsConfigPath = ConfigService.claudePluginsConfigPath;
 
     if (!(await FileService.existsAsync(claudePluginsConfigPath))) {
@@ -312,7 +315,7 @@ export class PluginTreeProvider implements vscode.TreeDataProvider<PluginTreeIte
 
         pluginSkills.sort((a, b) => a.metadata.name.localeCompare(b.metadata.name));
 
-        this.plugins.push({
+        lista.push({
           id: pluginKey,
           ecosystem: 'claude',
           dirPath: pluginDir,

@@ -158,7 +158,7 @@ export class RoutineTreeProvider implements vscode.TreeDataProvider<RoutineTreeI
     ));
   }
 
-  private async loadScripts(): Promise<void> {
+  async loadScripts(): Promise<void> {
     if (this.loaded) {
       return;
     }

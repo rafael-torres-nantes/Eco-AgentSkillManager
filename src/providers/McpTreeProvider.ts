@@ -222,16 +222,19 @@ export class McpTreeProvider implements vscode.TreeDataProvider<McpTreeItem> {
   /**
    * Carrega os servidores de ambos os ecossistemas.
    */
-  private async loadServers(): Promise<void> {
+  async loadServers(): Promise<void> {
     if (this.servers.length > 0) {
       return;
     }
 
-    await this.loadGeminiServers();
-    await this.loadClaudeServers();
+    // Troca a lista inteira no fim: refresh ou outra carga no meio não a deixa pela metade nem em dobro.
+    const lista: McpServerData[] = [];
+    await this.loadGeminiServers(lista);
+    await this.loadClaudeServers(lista);
+    this.servers = lista;
   }
 
-  private async loadGeminiServers(): Promise<void> {
+  private async loadGeminiServers(lista: McpServerData[]): Promise<void> {
     const mcpPath = ConfigService.geminiMcpPath;
     
     if (!(await FileService.existsAsync(mcpPath))) {
@@ -265,7 +268,7 @@ export class McpTreeProvider implements vscode.TreeDataProvider<McpTreeItem> {
         });
       }
 
-      this.servers.push({
+      lista.push({
         id: dirName,
         ecosystem: 'gemini',
         dirPath: serverDir,
@@ -275,7 +278,7 @@ export class McpTreeProvider implements vscode.TreeDataProvider<McpTreeItem> {
     }
   }
 
-  private async loadClaudeServers(): Promise<void> {
+  private async loadClaudeServers(lista: McpServerData[]): Promise<void> {
     const claudeMcpConfigPath = ConfigService.claudeMcpConfigPath;
 
     if (!(await FileService.existsAsync(claudeMcpConfigPath))) {
@@ -293,7 +296,7 @@ export class McpTreeProvider implements vscode.TreeDataProvider<McpTreeItem> {
             dirPath = `${config.command} ${(config.args || []).join(' ')}`;
           }
 
-          this.servers.push({
+          lista.push({
             id: serverName,
             ecosystem: 'claude',
             dirPath,

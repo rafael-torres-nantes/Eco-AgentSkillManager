@@ -381,35 +381,18 @@ export class SkillTreeProvider implements vscode.TreeDataProvider<SkillTreeItem>
     return children;
   }
 
-  private loadPromise: Promise<void> | null = null;
-
-  private async loadAllSkills(): Promise<void> {
+  async loadAllSkills(): Promise<void> {
     if (this.skills.length > 0) {
       return;
     }
-    
-    if (this.loadPromise) {
-      return this.loadPromise;
+
+    // Troca a lista inteira no fim: refresh ou outra carga no meio não a deixa pela metade nem em dobro.
+    const lista = await this.scanSkillsDirectory(ConfigService.claudeSkillsPath, 'user', 'claude');
+    lista.push(...await this.scanSkillsDirectory(ConfigService.geminiSkillsPath, 'user', 'gemini'));
+    if (ConfigService.showBuiltinSkills) {
+      lista.push(...await this.scanSkillsDirectory(ConfigService.geminiBuiltinSkillsPath, 'builtin', 'gemini'));
     }
-
-    this.loadPromise = (async () => {
-      // 1. Carrega Claude Skills
-      const claudeUserSkills = await this.scanSkillsDirectory(ConfigService.claudeSkillsPath, 'user', 'claude');
-      this.skills.push(...claudeUserSkills);
-
-      // 2. Carrega Gemini Skills
-      const geminiUserSkills = await this.scanSkillsDirectory(ConfigService.geminiSkillsPath, 'user', 'gemini');
-      this.skills.push(...geminiUserSkills);
-
-      if (ConfigService.showBuiltinSkills) {
-        const geminiBuiltin = await this.scanSkillsDirectory(ConfigService.geminiBuiltinSkillsPath, 'builtin', 'gemini');
-        this.skills.push(...geminiBuiltin);
-      }
-      
-      this.loadPromise = null;
-    })();
-
-    return this.loadPromise;
+    this.skills = lista;
   }
 
   private async scanSkillsDirectory(dirPath: string, source: SkillSource, ecosystem: Ecosystem): Promise<SkillData[]> {

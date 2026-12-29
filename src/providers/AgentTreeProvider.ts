@@ -115,13 +115,14 @@ export class AgentTreeProvider implements vscode.TreeDataProvider<AgentTreeItem>
     return ecosystem === 'claude' ? this.claudeAgents : this.geminiAgents;
   }
 
-  private async loadAgents(): Promise<void> {
+  async loadAgents(): Promise<void> {
     if (this.geminiAgents.length > 0 || this.claudeAgents.length > 0) {
       return;
     }
 
-    this.geminiAgents = await this.scanAgentsDirectory(ConfigService.geminiAgentsPath, 'gemini');
+    const gemini = await this.scanAgentsDirectory(ConfigService.geminiAgentsPath, 'gemini');
     this.claudeAgents = await this.scanAgentsDirectory(ConfigService.claudeAgentsPath, 'claude');
+    this.geminiAgents = gemini;
   }
 
   private async scanAgentsDirectory(dirPath: string, ecosystem: Ecosystem): Promise<AgentTreeItem[]> {
