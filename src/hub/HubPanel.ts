@@ -8,6 +8,7 @@ import {
   escolherModelo,
   formatarHistoricoParaPrompt,
   MODELOS,
+  MOTIVO_LIMITE_CLAUDE,
   prepararPedidoAntigravity,
 } from './index';
 import { GerenciadorProcessos } from './processos';
@@ -204,6 +205,18 @@ export class HubPanel {
     return destinos;
   }
 
+  /** Só as janelas da conta inteira contam, e uma leitura já renovada não vale mais. */
+  private contaSemCota(conta: string): boolean {
+    const janelas = this.cartoes.find((c) => c.id === `claude-${conta}`)?.janelas ?? [];
+    return janelas.some(
+      (j) =>
+        (j.nome === 'Janela de 5h' || j.nome === 'Janela semanal') &&
+        j.restante <= 0 &&
+        j.renovaEm !== null &&
+        Date.parse(j.renovaEm) > Date.now()
+    );
+  }
+
   private enviarEstadoInicial(): void {
     const contas = this.obterContasClaude().map((c) => ({ id: c.id, rotulo: c.rotulo }));
     this.enviar({
@@ -319,6 +332,24 @@ export class HubPanel {
       motivo: params.motivoAuto ?? '',
     });
 
+    const esgotar = (motivo: string) => {
+      const resultado = aoEsgotar(conversa, this.destinosAtuais(), this.conversas);
+      conversa.estado = 'esgotada';
+      if (!vigente()) {
+        return;
+      }
+      this.opcoesEsgotadas = resultado.opcoes;
+      this.enviar({ tipo: 'cota-esgotada', motivo, opcoes: resultado.opcoes, conversa: resultado.conversa });
+    };
+
+    // Só no Auto: em Escolher, o pedido segue mesmo que a leitura de cota esteja velha.
+    if (params.motivoAuto && contaUsada && this.contaSemCota(contaUsada.id)) {
+      esgotar(MOTIVO_LIMITE_CLAUDE);
+      this.emExecucao = false;
+      this.enviar({ tipo: 'execucao-finalizada', interrompido: false, conversa });
+      return;
+    }
+
     let pedido = params.promptParaProcesso;
     if (params.provedor === 'antigravity') {
       // shortcut: até 400 arquivos, aumentar se o Gemini deixar de achar arquivo em projeto grande.
@@ -358,18 +389,7 @@ export class HubPanel {
             return;
           }
           if (evento.tipo === 'cota-esgotada') {
-            const resultado = aoEsgotar(conversa, this.destinosAtuais(), this.conversas);
-            conversa.estado = 'esgotada';
-            if (!vigente()) {
-              return;
-            }
-            this.opcoesEsgotadas = resultado.opcoes;
-            this.enviar({
-              tipo: 'cota-esgotada',
-              motivo: evento.motivo ?? 'Cota esgotada nesta conta.',
-              opcoes: resultado.opcoes,
-              conversa: resultado.conversa,
-            });
+            esgotar(evento.motivo ?? 'Cota esgotada nesta conta.');
             return;
           }
           if (evento.tipo === 'erro' && vigente()) {
@@ -377,10 +397,11 @@ export class HubPanel {
           }
         },
         aoEncerrar: (_codigo, interrompido) => {
-          if (resposta.trim().length > 0) {
+          const texto = [resposta.trim() && resposta, interrompido && 'Interrompido.'].filter(Boolean).join('\n\n');
+          if (texto) {
             conversa.mensagens.push({
               de: 'agente',
-              texto: resposta,
+              texto,
               modelo: params.modelo,
               motivo: params.motivoAuto,
               criadoEm: new Date().toISOString(),

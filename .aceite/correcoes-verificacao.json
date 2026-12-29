@@ -1,0 +1,57 @@
+{
+  "tarefa": "Correções da verificação do painel",
+  "testes": [
+    "test/aceite/correcoes.test.mjs"
+  ],
+  "criterios": [
+    {
+      "id": "C1",
+      "descricao": "Cota esgotada aparece uma vez só, em português",
+      "entrada": "You've hit your weekly limit",
+      "saida": "faixa com os botões, sem mensagem de erro repetida; falha que não é de cota segue como erro",
+      "erro": true,
+      "prova": "node --test --test-name-pattern=C1 test/aceite/correcoes.test.mjs",
+      "passes": true
+    },
+    {
+      "id": "C2",
+      "descricao": "Auto com a conta em 0% oferece as opções na hora, sem trocar sozinho",
+      "entrada": "conta Dev em 0%, renovação futura; depois, renovação já passada",
+      "saida": "faixa sem abrir processo; com a renovação passada, o pedido segue",
+      "erro": true,
+      "prova": "node --test --test-name-pattern=C2 test/aceite/correcoes.test.mjs",
+      "passes": true
+    },
+    {
+      "id": "C3",
+      "descricao": "Parar deixa a marca na conversa",
+      "entrada": "Parar com e sem resposta parcial",
+      "saida": "'Interrompido.' junto do que já tinha chegado",
+      "prova": "node --test --test-name-pattern=C3 test/aceite/correcoes.test.mjs",
+      "passes": true
+    },
+    {
+      "id": "C6",
+      "descricao": "Nenhum .env* entra no pacote",
+      "entrada": ".env.local na raiz",
+      "saida": "fora do .vsix",
+      "prova": "node --test --test-name-pattern=C6 test/aceite/correcoes.test.mjs",
+      "passes": true
+    }
+  ],
+  "historico": [
+    {
+      "quando": "2026-12-29T23:31:54.311Z",
+      "acao": "travado"
+    },
+    {
+      "quando": "2026-12-29T23:36:51.346Z",
+      "acao": "validado",
+      "motivo": "4 de 4"
+    },
+    {
+      "quando": "2026-12-29T23:36:51.346Z",
+      "acao": "fechado"
+    }
+  ]
+}

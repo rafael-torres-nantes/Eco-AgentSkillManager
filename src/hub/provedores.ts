@@ -2,7 +2,8 @@ import { MODELOS } from './roteador';
 import { ComandoMontado, EventoStream, OpcoesComando, Provedor } from './tipos';
 
 const REGEX_SESSAO = /^[A-Za-z0-9-]+$/;
-const REGEX_COTA_ESGOTADA = /rate[\s_-]?limit|quota|usage[\s_-]?limit|limit\s+reached|429|exhausted/i;
+const REGEX_COTA_ESGOTADA = /rate[\s_-]?limit|quota|usage[\s_-]?limit|limit\s+reached|hit\s+your\s[^.]*limit|429|exhausted/i;
+export const MOTIVO_LIMITE_CLAUDE = 'Limite de uso atingido nesta conta do Claude.';
 
 export function montarComando(opcoes: OpcoesComando): ComandoMontado {
   const modeloValido = MODELOS.find(
@@ -134,7 +135,7 @@ function interpretarLinhaClaude(dado: Record<string, unknown>): EventoStream[] {
     if (info?.status === 'rejected') {
       eventos.push({
         tipo: 'cota-esgotada',
-        motivo: 'Limite de uso atingido nesta conta do Claude.',
+        motivo: MOTIVO_LIMITE_CLAUDE,
         renovaEm:
           typeof info.resetsAt === 'number' || typeof info.resetsAt === 'string'
             ? info.resetsAt
@@ -148,7 +149,7 @@ function interpretarLinhaClaude(dado: Record<string, unknown>): EventoStream[] {
     if (dado.error === 'rate_limit') {
       eventos.push({
         tipo: 'cota-esgotada',
-        motivo: 'Limite de uso atingido nesta conta do Claude.',
+        motivo: MOTIVO_LIMITE_CLAUDE,
       });
     } else if (typeof dado.error === 'string' && dado.error.length > 0) {
       eventos.push({
@@ -182,7 +183,7 @@ function interpretarLinhaClaude(dado: Record<string, unknown>): EventoStream[] {
     if (dado.is_error === true) {
       const msg = typeof dado.result === 'string' && dado.result ? dado.result : 'Erro ao executar o Claude.';
       if (REGEX_COTA_ESGOTADA.test(msg)) {
-        eventos.push({ tipo: 'cota-esgotada', motivo: msg });
+        eventos.push({ tipo: 'cota-esgotada', motivo: MOTIVO_LIMITE_CLAUDE });
       } else {
         eventos.push({ tipo: 'erro', mensagem: msg });
       }
