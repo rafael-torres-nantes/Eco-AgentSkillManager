@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'none'; connect-src 'none';">
+  <title>Painel de Agentes</title>
+  <link rel="stylesheet" href="./hub.css">
+</head>
+<body>
+  <div class="grade-painel" id="app">
+    <nav class="barra-lateral" aria-label="Navegação do painel">
+      <div class="marca" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          <path d="M14 17.5h7"></path>
+          <path d="M17.5 14v7"></path>
+        </svg>
+      </div>
+
+      <button type="button" class="botao-icone ativo" id="nav-missao" aria-label="Ir para Missão e cotas" title="Missão e cotas">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M3 12h4l3-7 4 14 3-7h4"></path>
+        </svg>
+      </button>
+
+      <button type="button" class="botao-icone" id="nav-chat" aria-label="Ir para o chat com agentes" title="Chat">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+      </button>
+
+      <button type="button" class="botao-icone" id="nav-atualizar" aria-label="Atualizar cotas agora" title="Atualizar cotas">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+          <path d="M21 3v6h-6"></path>
+        </svg>
+      </button>
+
+      <button type="button" class="botao-icone" id="nav-nova" aria-label="Iniciar nova conversa" title="Nova conversa">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M12 5v14"></path>
+          <path d="M5 12h14"></path>
+        </svg>
+      </button>
+    </nav>
+
+    <aside class="coluna-missao" id="secao-missao" aria-labelledby="titulo-missao">
+      <div class="cabecalho-coluna">
+        <div class="titulo-grupo">
+          <h1 id="titulo-missao">Missão</h1>
+          <p class="subtitulo-coluna">Cota disponível agora por conta</p>
+        </div>
+        <button type="button" class="botao-secundario" id="btn-atualizar">Atualizar</button>
+      </div>
+
+      <div class="lista-cartoes" id="lista-cotas" aria-live="polite"></div>
+    </aside>
+
+    <main class="coluna-chat" id="secao-chat" aria-labelledby="titulo-chat">
+      <div class="cabecalho-chat">
+        <div class="chat-identidade">
+          <h2 id="titulo-chat">Chat</h2>
+          <div class="abas-modo" role="tablist" aria-label="Modo de escolha do modelo">
+            <button type="button" class="aba-modo" id="aba-auto" role="tab" aria-selected="true" aria-controls="painel-modo">Auto</button>
+            <button type="button" class="aba-modo" id="aba-escolher" role="tab" aria-selected="false" aria-controls="painel-modo">Escolher</button>
+          </div>
+        </div>
+        <button type="button" class="botao-secundario" id="btn-nova-conversa">Nova conversa</button>
+      </div>
+
+      <section class="painel-selecao" id="painel-modo" aria-label="Seleção manual de IA" hidden>
+        <label class="campo-selecao" for="select-provedor">
+          <span>IA</span>
+          <select id="select-provedor"></select>
+        </label>
+        <label class="campo-selecao" for="select-conta" id="wrap-conta">
+          <span>Conta</span>
+          <select id="select-conta"></select>
+        </label>
+        <label class="campo-selecao" for="select-modelo">
+          <span>Modelo</span>
+          <select id="select-modelo"></select>
+        </label>
+      </section>
+
+      <section class="area-conversa" id="area-conversa" aria-label="Mensagens da conversa">
+        <div class="estado-vazio" id="estado-vazio">
+          <h3 class="titulo-vazio">Pronto para começar</h3>
+          <p class="texto-vazio">Escolha um exemplo abaixo para preencher o campo ou escreva seu pedido direto.</p>
+          <div class="lista-exemplos" id="lista-exemplos">
+            <button type="button" class="botao-exemplo" data-exemplo="Desenhe a arquitetura do fluxo de autenticação e aponte riscos.">
+              Desenhe a arquitetura do fluxo de autenticação e aponte riscos.
+            </button>
+            <button type="button" class="botao-exemplo" data-exemplo="Resuma todos os arquivos da pasta docs em pontos objetivos.">
+              Resuma todos os arquivos da pasta docs em pontos objetivos.
+            </button>
+            <button type="button" class="botao-exemplo" data-exemplo="Renomeie a função principal para um nome mais claro neste arquivo.">
+              Renomeie a função principal para um nome mais claro neste arquivo.
+            </button>
+          </div>
+        </div>
+
+        <ol class="lista-mensagens" id="lista-mensagens" aria-live="polite"></ol>
+
+        <div class="faixa-esgotada" id="faixa-esgotada" role="region" aria-label="Opções para continuar após cota esgotada" hidden>
+          <p class="texto-esgotada" id="texto-esgotada">Cota esgotada nesta conta. Escolha como continuar:</p>
+          <div class="acoes-esgotada" id="acoes-esgotada"></div>
+        </div>
+
+        <div class="faixa-erro" id="faixa-erro" role="alert" hidden></div>
+      </section>
+
+      <form class="compositor" id="form-chat">
+        <label class="sr-only" for="campo-pedido">Escreva seu pedido</label>
+        <textarea
+          id="campo-pedido"
+          rows="3"
+          placeholder="Escreva seu pedido. Enter envia e Shift+Enter quebra linha."
+        ></textarea>
+
+        <div class="rodape-compositor">
+          <button
+            type="button"
+            class="chave-permissao"
+            id="chave-editar"
+            role="switch"
+            aria-checked="false"
+          >
+            <span class="trilho-chave" aria-hidden="true">
+              <span class="ponto-chave"></span>
+            </span>
+            <span class="rotulo-chave">Pode editar arquivos</span>
+          </button>
+
+          <div class="acoes-envio">
+            <button type="button" class="botao-parar" id="btn-parar" disabled>Parar</button>
+            <button type="submit" class="botao-enviar" id="btn-enviar">Enviar</button>
+          </div>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <script defer src="./hub.js"></script>
+</body>
+</html>

@@ -9,6 +9,7 @@ import { ConfigService } from './services/ConfigService.js';
 import { FileService } from './services/FileService.js';
 import { SkillParser } from './services/SkillParser.js';
 import { IconService } from './services/IconService.js';
+import { HubPanel } from './hub/HubPanel.js';
 
 /**
  * Ponto de entrada da extensão Agent Skill Manager.
@@ -324,11 +325,11 @@ export function activate(context: vscode.ExtensionContext) {
     }
   );
 
-  // --- Open Dashboard (placeholder para Fase 3) ---
+  // --- Open Dashboard (Painel de Agentes) ---
   const openDashboardCmd = vscode.commands.registerCommand(
     'agentSkillManager.openDashboard',
     () => {
-      vscode.window.showInformationMessage('Dashboard será implementado na Fase 3');
+      HubPanel.abrir(context);
     }
   );
 

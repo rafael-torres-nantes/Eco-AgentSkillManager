@@ -214,6 +214,11 @@
     "menus": {
       "view/title": [
         {
+          "command": "agentSkillManager.openDashboard",
+          "when": "view == skillsTreeView",
+          "group": "navigation@-1"
+        },
+        {
           "command": "agentSkillManager.runAgy",
           "when": "view == skillsTreeView",
           "group": "navigation@0"
@@ -239,9 +244,19 @@
           "group": "navigation@4"
         },
         {
+          "command": "agentSkillManager.openDashboard",
+          "when": "view == mcpTreeView",
+          "group": "navigation@0"
+        },
+        {
           "command": "agentSkillManager.refreshMcps",
           "when": "view == mcpTreeView",
           "group": "navigation@1"
+        },
+        {
+          "command": "agentSkillManager.openDashboard",
+          "when": "view == agentTreeView",
+          "group": "navigation@0"
         },
         {
           "command": "agentSkillManager.refreshAgents",
@@ -249,9 +264,19 @@
           "group": "navigation@1"
         },
         {
+          "command": "agentSkillManager.openDashboard",
+          "when": "view == pluginsTreeView",
+          "group": "navigation@0"
+        },
+        {
           "command": "agentSkillManager.refreshPlugins",
           "when": "view == pluginsTreeView",
           "group": "navigation@1"
+        },
+        {
+          "command": "agentSkillManager.openDashboard",
+          "when": "view == routinesTreeView",
+          "group": "navigation@0"
         },
         {
           "command": "agentSkillManager.refreshRoutines",
@@ -376,6 +401,45 @@
           "type": "boolean",
           "default": true,
           "description": "Mostrar skills builtin do Antigravity na tree view"
+        },
+        "agentSkillManager.contasClaude": {
+          "type": "array",
+          "scope": "machine",
+          "default": [
+            {
+              "id": "dev",
+              "rotulo": "Dev",
+              "pasta": "~/.claude-dev"
+            },
+            {
+              "id": "rafael",
+              "rotulo": "Rafael",
+              "pasta": "~/.claude-rafael"
+            }
+          ],
+          "description": "Contas do Claude exibidas no Painel de Agentes. Pasta vazia usa a conta padrão sem definir CLAUDE_CONFIG_DIR.",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "rotulo",
+              "pasta"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Identificador curto da conta (ex.: dev, rafael)"
+              },
+              "rotulo": {
+                "type": "string",
+                "description": "Nome exibido no cartão da conta"
+              },
+              "pasta": {
+                "type": "string",
+                "description": "Pasta de configuração (CLAUDE_CONFIG_DIR). Vazio usa o padrão."
+              }
+            }
+          }
         }
       }
     }
@@ -386,7 +450,7 @@
     "watch": "node esbuild.js --watch",
     "package": "node esbuild.js --production",
     "lint": "eslint src --ext ts",
-    "test": "node ./out/test/runTest.js"
+    "test": "node --test test/aceite/*.test.mjs test/regressao/*.test.mjs"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

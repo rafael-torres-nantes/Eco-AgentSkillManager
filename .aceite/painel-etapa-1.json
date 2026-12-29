@@ -1,0 +1,79 @@
+{
+  "tarefa": "Painel de agentes, etapa 1",
+  "testes": [
+    "test/aceite/nucleo.mjs",
+    "test/aceite/c1-missao.test.mjs",
+    "test/aceite/c2-chat.test.mjs",
+    "test/aceite/c3-auto.test.mjs",
+    "test/aceite/c4-cota.test.mjs",
+    "test/aceite/c5-visual.test.mjs"
+  ],
+  "criterios": [
+    {
+      "id": "C1",
+      "descricao": "Missão mostra a cota restante de Claude, Antigravity e Codex",
+      "entrada": "cota do Claude 38% usada; leitura vazia",
+      "saida": "62% restante; 'sem leitura', nunca número inventado",
+      "prova": "node --test test/aceite/c1-missao.test.mjs",
+      "passes": true
+    },
+    {
+      "id": "C2",
+      "descricao": "Chat envia ao Claude Sonnet 5.6 e mostra a resposta",
+      "entrada": "'liste os arquivos'",
+      "saida": "texto da resposta no painel",
+      "prova": "node --test test/aceite/c2-chat.test.mjs",
+      "passes": true
+    },
+    {
+      "id": "C3",
+      "descricao": "Auto escolhe o modelo e diz o motivo",
+      "entrada": "'renomeie esta variável'; 'desenhe a arquitetura'",
+      "saida": "modelo rápido; Opus, com motivo",
+      "prova": "node --test test/aceite/c3-auto.test.mjs",
+      "passes": true
+    },
+    {
+      "id": "C4",
+      "descricao": "Cota esgotada: conversa salva e oferta, sem troca sozinha",
+      "entrada": "conta Dev sem cota",
+      "saida": "botão 'Continuar na conta Rafael' e 'Continuar no Gemini'",
+      "prova": "node --test test/aceite/c4-cota.test.mjs",
+      "erro": true,
+      "passes": true
+    },
+    {
+      "id": "C5",
+      "descricao": "Visual próprio: fundo quase preto, ícones à esquerda, cartões arredondados",
+      "entrada": "media/hub.*",
+      "saida": "contraste AA, sem marca de terceiro",
+      "prova": "node --test test/aceite/c5-visual.test.mjs",
+      "passes": true
+    }
+  ],
+  "historico": [
+    {
+      "quando": "2026-12-29T21:46:06.889Z",
+      "acao": "travado"
+    },
+    {
+      "quando": "2026-12-29T21:55:27.131Z",
+      "acao": "validado",
+      "motivo": "5 de 5"
+    },
+    {
+      "quando": "2026-12-29T21:58:17.487Z",
+      "acao": "validado",
+      "motivo": "5 de 5"
+    },
+    {
+      "quando": "2026-12-29T22:41:29.912Z",
+      "acao": "validado",
+      "motivo": "5 de 5"
+    },
+    {
+      "quando": "2026-12-29T22:41:29.912Z",
+      "acao": "fechado"
+    }
+  ]
+}

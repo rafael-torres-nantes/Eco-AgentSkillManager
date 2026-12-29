@@ -4,6 +4,9 @@ src/**
 out/**
 node_modules/**
 docs/**
+test/**
+.aceite/**
+.dispatch/**
 .gitignore
 .claude/
 CLAUDE.md

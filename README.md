@@ -20,6 +20,7 @@ O **Agent Skill Manager** é uma extensão para **VSCode** que centraliza o gere
 
 ### Funcionalidades
 
+- 🛰️ **Painel (Missão e Chat)** — Cota restante das contas do Claude, do Antigravity e do Codex numa tela, e um chat que usa qualquer um deles na pasta aberta.
 - 🗂️ **Sidebar com Tree Views** — Skills, MCPs e Plugins organizados hierarquicamente por Ecossistema (Claude/Gemini).
 - 🔄 **Toggle On/Off Interativo** — Ative ou desative skills clicando dinamicamente em *Checkboxes* nativos.
 - 🚀 **Terminais One-Click** — Inicie sessões do `agy` e `claude` direto pela barra de título.
@@ -64,6 +65,28 @@ A extensão foi desenvolvida em **TypeScript 5.4** usando a **VSCode Extension A
 | `agentSkillManager.gemini.mcpPath` | `~/.gemini/antigravity-cli/mcp/` | Pasta de MCPs locais do Gemini |
 | `agentSkillManager.claude.pluginsConfigPath` | `~/.claude/plugins/installed_plugins.json` | Manifesto de plugins do Claude |
 | `agentSkillManager.gemini.pluginsPath` | `~/.gemini/config/plugins/` | Caminho dos plugins do Gemini |
+| `agentSkillManager.contasClaude` | `~/.claude-dev` e `~/.claude-rafael` | Contas do Claude mostradas no painel, cada uma com a própria pasta de configuração |
+
+### Painel
+
+Abra com `Ctrl+Alt+D` ou pelo ícone na barra da extensão. Ele chama os programas oficiais `claude`, `agy` e
+`codex`, já instalados e com login feito, e não lê arquivo de credencial.
+
+- **Missão:** mostra quanto resta de cota e quando renova. Quando não consegue ler, o cartão diz `sem leitura`.
+- **Chat:** no modo Auto, o painel escolhe o modelo e mostra o motivo. No modo Escolher, você define provedor,
+  modelo e conta. A conversa fica salva por projeto.
+- **Permissão:** o agente só lê os arquivos, até você ligar `Pode editar arquivos`.
+- **Cota esgotada:** a conversa é mantida e você decide se continua na outra conta ou no Gemini. O painel nunca
+  troca de conta sozinho.
+
+Para usar duas contas do Claude, faça o login de cada uma na pasta dela:
+
+```powershell
+$env:CLAUDE_CONFIG_DIR = "$env:USERPROFILE\.claude-dev"; claude auth login
+```
+
+Continuar a mesma conversa na outra conta exige que as duas pastas compartilhem a subpasta `projects`, por
+exemplo com uma junção do Windows (`mklink /J`).
 
 ### Atalhos
 
@@ -83,6 +106,7 @@ A extensão segue o padrão **Provider + Service**. Os `TreeDataProvider`s contr
 Project-AgentSkillManagerVSCodeExtension/
 ├── src/
 │   ├── extension.ts              # Entry point — registro de comandos e providers
+│   ├── hub/                      # Painel: cota, roteador, provedores, processos e conversas
 │   ├── models/
 │   │   └── types.ts              # Interfaces e tipo 'Ecosystem'
 │   ├── providers/
@@ -93,6 +117,8 @@ Project-AgentSkillManagerVSCodeExtension/
 │       ├── ConfigService.ts      # Resolução de caminhos dual-ecosystem
 │       ├── FileService.ts        # Operações de filesystem
 │       └── SkillParser.ts        # Parser de SKILL.md
+├── media/                        # Tela do painel (HTML, CSS e JS)
+├── test/                         # Testes de aceite e de regressão (npm test)
 ├── resources/
 │   └── icon.svg                  # Ícone da Activity Bar
 ├── package.json                  # Manifest da extensão VSCode
