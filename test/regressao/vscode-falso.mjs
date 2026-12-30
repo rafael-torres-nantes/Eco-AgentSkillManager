@@ -35,8 +35,10 @@ export class MarkdownString { appendMarkdown() { return this; } }
 export class RelativePattern {}
 export const TreeItemCheckboxState = { Unchecked: 0, Checked: 1 };
 export const StatusBarAlignment = { Left: 1 };
+/** Quem escuta o clique na caixa de cada lista, por id. */
+export const caixas = {};
 Object.assign(window, {
-  createTreeView: () => ({ onDidChangeCheckboxState: () => undefined }),
+  createTreeView: (id) => ({ onDidChangeCheckboxState: (f) => { caixas[id] = f; } }),
   createStatusBarItem: () => ({ show() {} }),
   showInformationMessage: async () => undefined,
   showErrorMessage: async (texto) => { throw new Error(texto); },

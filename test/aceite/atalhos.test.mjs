@@ -37,16 +37,16 @@ buildSync({
   stdin: {
     contents: `
       export { activate } from '${fonte}/src/extension';
-      export { SkillTreeProvider } from '${fonte}/src/providers/SkillTreeProvider';
+      export { SkillTreeProvider, SkillTreeItem } from '${fonte}/src/providers/SkillTreeProvider';
       export { RoutineTreeProvider } from '${fonte}/src/providers/RoutineTreeProvider';
-      export { commands, config, window, workspace } from 'vscode';`,
+      export { caixas, commands, config, window, workspace } from 'vscode';`,
     resolveDir: raiz,
   },
   bundle: true, format: 'esm', platform: 'node', outfile: saida, logLevel: 'silent',
   banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
   alias: { vscode: path.join(raiz, 'test/regressao/vscode-falso.mjs') },
 });
-const { activate, SkillTreeProvider, RoutineTreeProvider, commands, config, window, workspace } = await import(pathToFileURL(saida).href);
+const { activate, SkillTreeProvider, SkillTreeItem, RoutineTreeProvider, caixas, commands, config, window, workspace } = await import(pathToFileURL(saida).href);
 activate({ extensionPath: raiz, subscriptions: [] });
 
 const carregar = async () => {
@@ -147,5 +147,46 @@ test('C5: skill de um ecossistema só faz a pergunta de sempre', async () => {
     assert.deepEqual(fonteDosDois.botoes, ['Excluir dos dois']);
   } finally {
     delete config['gemini.skillsPath'];
+  }
+});
+
+test('ligar e desligar skill dos dois avisa que vale para ambos', async () => {
+  const avisos = [];
+  const avisoAntigo = window.showInformationMessage;
+  window.showInformationMessage = async (texto) => { avisos.push(texto); };
+  const item = async (ecossistema, id) => new SkillTreeItem((await carregar()).find((s) => s.ecosystem === ecossistema && s.id === id), id, 0, 'skill');
+  const caixa = async (ecossistema, id, estado) => caixas.skillsTreeView({ items: [[await item(ecossistema, id), estado]] });
+  const comando = async (ecossistema, id) => commands.executeCommand('agentSkillManager.toggleSkill', await item(ecossistema, id));
+  try {
+    await caixa('gemini', 'comum', 0);
+    assert.ok(existsSync(path.join(claude, 'comum', 'SKILL.md.disabled')));
+    await caixa('claude', 'comum', 1);
+    await caixa('claude', 'comum', 1); // já ligada: nada muda, nada a avisar
+    await comando('claude', 'caveman');
+    await comando('gemini', 'caveman');
+    assert.deepEqual(avisos.splice(0), [
+      'Skill "comum" desativada no Claude e no Gemini',
+      'Skill "comum" ativada no Claude e no Gemini',
+      'Skill "caveman" desativada no Claude e no Gemini',
+      'Skill "caveman" ativada no Claude e no Gemini',
+    ]);
+
+    // Mesmo nome, pastas diferentes: não é compartilhada. A caixa segue calada, e o comando, com o texto de antes.
+    config['gemini.skillsPath'] = path.join(casa, 'gemini-outro');
+    novaSkill('gemini-outro', 'comum');
+    await caixa('gemini', 'comum', 0);
+    assert.ok(existsSync(path.join(claude, 'comum', 'SKILL.md')));
+    assert.deepEqual(avisos, []);
+    await comando('gemini', 'comum');
+    assert.deepEqual(avisos.splice(0), ['Skill "comum" ativada']);
+
+    // Atalho de uma skill só: o arquivo é o mesmo, então vale para os dois nos dois sentidos.
+    atalho(original, 'gemini-outro', 'caveman');
+    await caixa('gemini', 'caveman', 0);
+    await caixa('claude', 'caveman', 1);
+    assert.equal(avisos.filter((a) => a.endsWith('no Claude e no Gemini')).length, 2);
+  } finally {
+    delete config['gemini.skillsPath'];
+    window.showInformationMessage = avisoAntigo;
   }
 });

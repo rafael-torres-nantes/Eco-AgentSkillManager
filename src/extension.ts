@@ -10,6 +10,7 @@ import { FileService } from './services/FileService.js';
 import { SkillParser } from './services/SkillParser.js';
 import { IconService } from './services/IconService.js';
 import { HubPanel } from './hub/HubPanel.js';
+import { SkillData } from './models/types.js';
 
 /**
  * Ponto de entrada da extensão Agent Skill Manager.
@@ -58,6 +59,12 @@ export function activate(context: vscode.ExtensionContext) {
           } else if (state === vscode.TreeItemCheckboxState.Unchecked && data.enabled) {
             await FileService.rename(enabledPath, disabledPath);
             applyOptimisticToggle(item, false, skillProvider);
+          } else {
+            continue;
+          }
+          // A caixa já mostra o resultado; o aviso só entra quando ele vale também do outro lado.
+          if (await serveAosDois(data)) {
+            vscode.window.showInformationMessage(textoDoToggle(data, true));
           }
         } catch (err) {
           vscode.window.showErrorMessage(`Erro ao alternar skill: ${err}`);
@@ -176,13 +183,12 @@ export function activate(context: vscode.ExtensionContext) {
           // Desativar: renomeia SKILL.md → SKILL.md.disabled
           await FileService.rename(enabledPath, disabledPath);
           applyOptimisticToggle(item, false, skillProvider);
-          vscode.window.showInformationMessage(`Skill "${data.metadata.name}" desativada`);
         } else {
           // Ativar: renomeia SKILL.md.disabled → SKILL.md
           await FileService.rename(disabledPath, enabledPath);
           applyOptimisticToggle(item, true, skillProvider);
-          vscode.window.showInformationMessage(`Skill "${data.metadata.name}" ativada`);
         }
+        vscode.window.showInformationMessage(textoDoToggle(data, await serveAosDois(data)));
         skillProvider.refresh();
       } catch (err) {
         vscode.window.showErrorMessage(`Erro ao alternar skill: ${err}`);
@@ -260,11 +266,9 @@ export function activate(context: vscode.ExtensionContext) {
       const original = await FileService.realPath(data.dirPath);
       const ehAtalho = await FileService.isLink(data.dirPath);
 
-      // Sai dos dois se as raízes são a mesma pasta, ou se o outro lado só tem um atalho para esta.
-      const outraRaiz = ConfigService.getSkillsPath(data.ecosystem === 'claude' ? 'gemini' : 'claude');
-      const mesmaRaiz = await FileService.realPath(path.dirname(data.dirPath)) === await FileService.realPath(outraRaiz);
-      const saiDosDois = mesmaRaiz ||
-        (!ehAtalho && original !== null && original === await FileService.realPath(path.join(outraRaiz, data.id)));
+      // Excluir um atalho só atinge o outro lado quando as duas raízes são a mesma pasta.
+      const mesmaRaiz = await FileService.realPath(path.dirname(data.dirPath)) === await FileService.realPath(outraRaiz(data));
+      const saiDosDois = await serveAosDois(data) && (!ehAtalho || mesmaRaiz);
 
       const oQueVai = ehAtalho ? 'Só o atalho vai' : 'A pasta inteira vai';
       const avisoOriginal = ehAtalho ? `\n\nA pasta original continua em: ${original}` : '';
@@ -553,6 +557,20 @@ async function updateStatusBar(
   const agents = agentProvider.totalAgents;
   const routines = routineProvider.totalScripts;
   item.text = `$(sparkle) ${skills} Skills | $(plug) ${mcps} MCPs | $(robot) ${agents} Agents | $(extensions) ${plugins} Plugins | $(sync) ${routines} Rotinas`;
+}
+
+function outraRaiz(data: SkillData): string {
+  return ConfigService.getSkillsPath(data.ecosystem === 'claude' ? 'gemini' : 'claude');
+}
+
+/** Diz se o outro ecossistema usa esta mesma pasta, por atalho na raiz ou na própria skill. */
+async function serveAosDois(data: SkillData): Promise<boolean> {
+  const real = await FileService.realPath(data.dirPath);
+  return real !== null && real === await FileService.realPath(path.join(outraRaiz(data), data.id));
+}
+
+function textoDoToggle(data: SkillData, nosDois: boolean): string {
+  return `Skill "${data.metadata.name}" ${data.enabled ? 'ativada' : 'desativada'}${nosDois ? ' no Claude e no Gemini' : ''}`;
 }
 
 /**

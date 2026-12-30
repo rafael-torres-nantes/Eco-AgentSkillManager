@@ -33,7 +33,8 @@ conta. À direita, um pedido que o modo Auto mandou para o Gemini. Os e-mails fo
   qualquer um deles.
 - 🗂️ **Barra lateral:** cinco listas (Skills, MCP Servers, Agents, Plugins e Routines & Loops), separadas por
   ecossistema.
-- 🔄 **Ligar e desligar skills:** uma caixa de seleção renomeia `SKILL.md` para `SKILL.md.disabled` e vice-versa.
+- 🔄 **Ligar e desligar skills:** uma caixa de seleção renomeia `SKILL.md` para `SKILL.md.disabled` e vice-versa. Se a
+  pasta serve ao Claude e ao Gemini, um aviso diz que a mudança valeu para os dois.
 - ➕ **Criar e excluir skills:** a criação pergunta o ecossistema. A exclusão pede confirmação e manda a
   pasta para a Lixeira. Se a skill é um atalho, a pasta original fica; se a mesma pasta serve ao Claude
   e ao Gemini, a pergunta avisa que ela sai dos dois.
