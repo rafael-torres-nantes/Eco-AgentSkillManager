@@ -257,13 +257,26 @@ export function activate(context: vscode.ExtensionContext) {
       if (!item?.skillData) {return;}
 
       const data = item.skillData;
+      const original = await FileService.realPath(data.dirPath);
+      const ehAtalho = await FileService.isLink(data.dirPath);
+
+      // Sai dos dois se as raízes são a mesma pasta, ou se o outro lado só tem um atalho para esta.
+      const outraRaiz = ConfigService.getSkillsPath(data.ecosystem === 'claude' ? 'gemini' : 'claude');
+      const mesmaRaiz = await FileService.realPath(path.dirname(data.dirPath)) === await FileService.realPath(outraRaiz);
+      const saiDosDois = mesmaRaiz ||
+        (!ehAtalho && original !== null && original === await FileService.realPath(path.join(outraRaiz, data.id)));
+
+      const oQueVai = ehAtalho ? 'Só o atalho vai' : 'A pasta inteira vai';
+      const avisoOriginal = ehAtalho ? `\n\nA pasta original continua em: ${original}` : '';
+      const avisoDosDois = saiDosDois ? '\n\nA mesma pasta serve aos dois ecossistemas: a skill sai do Claude e do Gemini.' : '';
+      const botao = saiDosDois ? 'Excluir dos dois' : 'Sim, deletar';
       const confirm = await vscode.window.showWarningMessage(
-        `Tem certeza que deseja deletar a skill "${data.metadata.name}"?\n\nA pasta inteira vai para a Lixeira: ${data.dirPath}`,
+        `Tem certeza que deseja deletar a skill "${data.metadata.name}"?\n\n${oQueVai} para a Lixeira: ${data.dirPath}${avisoOriginal}${avisoDosDois}`,
         { modal: true },
-        'Sim, deletar'
+        botao
       );
 
-      if (confirm !== 'Sim, deletar') {return;}
+      if (confirm !== botao) {return;}
 
       try {
         await FileService.delete(data.dirPath);

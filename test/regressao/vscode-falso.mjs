@@ -23,3 +23,22 @@ export const window = {
     };
   },
 };
+
+// O que a ativação usa, para acionar os comandos de verdade.
+const registrados = new Map();
+export const commands = {
+  registerCommand: (id, acao) => { registrados.set(id, acao); return { dispose() {} }; },
+  executeCommand: async (id, ...argumentos) => registrados.get(id)?.(...argumentos),
+};
+export class ThemeColor {}
+export class MarkdownString { appendMarkdown() { return this; } }
+export class RelativePattern {}
+export const TreeItemCheckboxState = { Unchecked: 0, Checked: 1 };
+export const StatusBarAlignment = { Left: 1 };
+Object.assign(window, {
+  createTreeView: () => ({ onDidChangeCheckboxState: () => undefined }),
+  createStatusBarItem: () => ({ show() {} }),
+  showInformationMessage: async () => undefined,
+  showErrorMessage: async (texto) => { throw new Error(texto); },
+});
+workspace.onDidChangeConfiguration = () => undefined;

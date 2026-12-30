@@ -186,7 +186,7 @@ export class RoutineTreeProvider implements vscode.TreeDataProvider<RoutineTreeI
       });
     }
 
-    const dirs = await FileService.listDirectories(dirPath);
+    const dirs = await FileService.listDirectories(dirPath, false);
     for (const dir of dirs) {
       const childRelative = relativeDir ? `${relativeDir}/${dir}` : dir;
       const childResults = await this.scanScriptsRecursive(path.join(dirPath, dir), childRelative);

@@ -1,0 +1,69 @@
+{
+  "tarefa": "Skill que é atalho aparece, e exclusão compartilhada avisa",
+  "testes": [
+    "test/aceite/atalhos.test.mjs"
+  ],
+  "criterios": [
+    {
+      "id": "C1",
+      "descricao": "Skill que é atalho aparece na lista",
+      "entrada": "'caveman', que aponta para outra pasta",
+      "saida": "aparece nas listas do Claude e do Gemini e na busca",
+      "prova": "node --test --test-name-pattern=C1 test/aceite/atalhos.test.mjs",
+      "passes": true
+    },
+    {
+      "id": "C2",
+      "descricao": "Atalho quebrado ou em círculo não atrapalha",
+      "entrada": "atalho para pasta apagada; atalho para a própria pasta de cima",
+      "saida": "a lista abre normalmente e sem travar, sem o atalho quebrado",
+      "erro": true,
+      "prova": "node --test --test-name-pattern=C2 test/aceite/atalhos.test.mjs",
+      "passes": true
+    },
+    {
+      "id": "C3",
+      "descricao": "Excluir um atalho avisa que a original fica",
+      "entrada": "excluir 'caveman'",
+      "saida": "a pergunta diz que só o atalho vai para a Lixeira e mostra a pasta original, que fica intacta",
+      "prova": "node --test --test-name-pattern=C3 test/aceite/atalhos.test.mjs",
+      "passes": true
+    },
+    {
+      "id": "C4",
+      "descricao": "Pasta usada pelos dois ecossistemas avisa antes",
+      "entrada": "excluir na lista do Gemini uma skill que também é do Claude",
+      "saida": "a pergunta diz que ela sai do Claude e do Gemini, e o botão é 'Excluir dos dois'; cancelar não muda nada",
+      "prova": "node --test --test-name-pattern=C4 test/aceite/atalhos.test.mjs",
+      "passes": true
+    },
+    {
+      "id": "C5",
+      "descricao": "Skill de um ecossistema só continua igual",
+      "entrada": "skill que existe só no Claude",
+      "saida": "a pergunta de hoje, sem aviso extra",
+      "prova": "node --test --test-name-pattern=C5 test/aceite/atalhos.test.mjs",
+      "passes": true
+    }
+  ],
+  "historico": [
+    {
+      "quando": "2026-12-30T00:29:37.809Z",
+      "acao": "travado"
+    },
+    {
+      "quando": "2026-12-30T00:30:49.202Z",
+      "acao": "validado",
+      "motivo": "5 de 5"
+    },
+    {
+      "quando": "2026-12-30T00:33:56.558Z",
+      "acao": "validado",
+      "motivo": "5 de 5"
+    },
+    {
+      "quando": "2026-12-30T00:33:56.558Z",
+      "acao": "fechado"
+    }
+  ]
+}

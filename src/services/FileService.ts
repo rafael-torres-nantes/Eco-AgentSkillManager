@@ -33,16 +33,35 @@ export class FileService {
   }
 
   /**
-   * Lista diretórios filhos de um path (em ordem alfabética).
+   * Caminho real, sem atalhos no meio. `null` se não existe ou se o atalho está quebrado.
    */
-  static async listDirectories(dirPath: string): Promise<string[]> {
+  static async realPath(targetPath: string): Promise<string | null> {
+    return fs.promises.realpath(targetPath).catch(() => null);
+  }
+
+  /**
+   * Diz se o próprio caminho é um atalho (link simbólico ou junção).
+   */
+  static async isLink(targetPath: string): Promise<boolean> {
+    return fs.promises.lstat(targetPath).then(s => s.isSymbolicLink(), () => false);
+  }
+
+  /**
+   * Lista diretórios filhos de um path (em ordem alfabética), incluindo atalhos para diretório.
+   * Quem desce em subpastas passa `followLinks: false`: um atalho para a pasta de cima não teria fim.
+   */
+  static async listDirectories(dirPath: string, followLinks = true): Promise<string[]> {
     if (!await this.existsAsync(dirPath)) {
       return [];
     }
 
     const entries = await fs.promises.readdir(dirPath, { withFileTypes: true });
+    const isDir = await Promise.all(entries.map(entry =>
+      entry.isDirectory() || (followLinks && entry.isSymbolicLink() &&
+        fs.promises.stat(path.join(dirPath, entry.name)).then(s => s.isDirectory(), () => false))
+    ));
     return entries
-      .filter(entry => entry.isDirectory())
+      .filter((_, i) => isDir[i])
       .map(entry => entry.name)
       .sort((a, b) => a.localeCompare(b));
   }
