@@ -8,29 +8,38 @@
 * [📚 Contextualização do projeto](#-contextualização-do-projeto)
 * [🛠️ Tecnologias/Ferramentas utilizadas](#%EF%B8%8F-tecnologiasferramentas-utilizadas)
 * [🖥️ Funcionamento do sistema](#%EF%B8%8F-funcionamento-do-sistema)
-   * [🧩 Parte 1 - Backend](#parte-1---backend)
-* [🔀 Arquitetura da aplicação](#arquitetura-da-aplicação)
-* [📁 Estrutura do projeto](#estrutura-do-projeto)
-* [📌 Como executar o projeto](#como-executar-o-projeto)
+   * [🧩 Parte 1 - Backend](#-parte-1---backend)
+   * [🎨 Parte 2 - Frontend](#-parte-2---frontend)
+* [🔀 Arquitetura da aplicação](#-arquitetura-da-aplicação)
+* [📁 Estrutura do projeto](#-estrutura-do-projeto)
+* [📌 Como executar o projeto](#-como-executar-o-projeto)
 * [🕵️ Dificuldades Encontradas](#%EF%B8%8F-dificuldades-encontradas)
 
 ## 📚 Contextualização do projeto
 
-O **Agent Skill Manager** é uma extensão para **VSCode** que centraliza o gerenciamento de **Skills**, **MCP Servers** e **Plugins** do ecossistema de agentes AI (Antigravity/Claude). A extensão adiciona uma sidebar dedicada na Activity Bar com tree views hierárquicas, permitindo visualizar, criar, ativar/desativar e deletar skills, inspecionar schemas de ferramentas MCP e abrir repositórios de plugins — tudo sem sair do editor. Suporta a estrutura de diretórios do **Claude** e do **Gemini** simultaneamente!
+O **Agent Skill Manager** é uma extensão para o **VS Code** que reúne numa tela o ecossistema de agentes de IA
+que uso no dia a dia. A barra lateral mostra as **skills**, os **servidores MCP**, os **agentes**, os **plugins**
+e os **scripts** do **Claude** e do **Gemini**. O **Painel de Agentes** mostra quanto resta de cota em cada conta
+e traz um chat que usa o Claude, o Gemini ou o GPT na pasta aberta.
+
+![Barra lateral com skills, MCPs, agentes, plugins e rotinas ao lado do painel, com as cotas por conta e uma resposta do Gemini no chat](docs/images/visao-geral.png)
+
+*A extensão aberta num projeto de exemplo. À esquerda, o que está instalado na máquina. No centro, a cota de cada
+conta. À direita, um pedido que o modo Auto mandou para o Gemini. Os e-mails foram trocados por um endereço fictício.*
 
 ### Funcionalidades
 
-- 🛰️ **Painel (Missão e Chat)** — Cota restante das contas do Claude, do Antigravity e do Codex numa tela, e um chat que usa qualquer um deles na pasta aberta.
-- 🗂️ **Sidebar com Tree Views** — Skills, MCPs e Plugins organizados hierarquicamente por Ecossistema (Claude/Gemini).
-- 🔄 **Toggle On/Off Interativo** — Ative ou desative skills clicando dinamicamente em *Checkboxes* nativos.
-- 🚀 **Terminais One-Click** — Inicie sessões do `agy` e `claude` direto pela barra de título.
-- ➕ **Criar Skills** — Wizard para criar novas skills escolhendo o ecossistema alvo.
-- 🗑️ **Deletar Skills** — Remoção segura com confirmação.
-- 🔍 **Busca Rápida** — Quick Pick para encontrar skills por nome.
-- 📄 **Visualização** — Clique para abrir `SKILL.md`, schemas JSON, `plugin.json`.
-- 📋 **Copiar Schemas** — Copie schemas MCP para o clipboard.
-- 🔗 **Links Diretos** — Abra repositórios de plugins no browser.
-- 👁️ **Auto-refresh** — File watchers e debounce hook atualizam a UI automaticamente contra edições em arquivos e pastas.
+- 🛰️ **Painel (Missão e Chat):** cota restante das contas do Claude, do Antigravity e do Codex, com um chat que usa
+  qualquer um deles.
+- 🗂️ **Barra lateral:** cinco listas (Skills, MCP Servers, Agents, Plugins e Routines & Loops), separadas por
+  ecossistema.
+- 🔄 **Ligar e desligar skills:** uma caixa de seleção renomeia `SKILL.md` para `SKILL.md.disabled` e vice-versa.
+- ➕ **Criar e excluir skills:** a criação pergunta o ecossistema. A exclusão pede confirmação e apaga a pasta em
+  definitivo, sem passar pela Lixeira.
+- 🔍 **Busca rápida:** encontra uma skill pelo nome.
+- 📄 **Abrir e copiar:** abre o `SKILL.md`, o `plugin.json` e o schema das ferramentas MCP, que também pode ser copiado.
+- 🚀 **Terminais prontos:** inicia o `claude` ou o `agy` num terminal com um clique.
+- 👁️ **Atualização automática:** a lista muda quando os arquivos mudam no disco, e a barra de status mostra os totais.
 
 ## 🛠️ Tecnologias/Ferramentas utilizadas
 
@@ -43,17 +52,52 @@ O **Agent Skill Manager** é uma extensão para **VSCode** que centraliza o gere
 
 ### 🧩 Parte 1 - Backend
 
-A extensão foi desenvolvida em **TypeScript 5.4** usando a **VSCode Extension API**, seguindo uma arquitetura de providers e services. Os principais módulos são:
+A extensão é escrita em **TypeScript**, com a **API de extensões do VS Code**, e empacotada com o **esbuild**.
 
-* **Entry point**: `src/extension.ts` — Registra comandos, inicializa os providers, cria file watchers, injeta terminais e o status bar item. Coordena a ativação e desativação da extensão e dos checkboxes dinâmicos.
-* **Providers** (Tree Data): Implementam `TreeDataProvider` para renderizar cada seção da sidebar:
-   * `src/providers/SkillTreeProvider.ts` — Descobre e exibe skills (Gemini, Claude, Builtin) com suporte a checkboxes e promises seguras para debounce.
-   * `src/providers/McpTreeProvider.ts` — Lista servidores MCP do Gemini (diretórios) e os globais do Claude (via `~/.claude.json`).
-   * `src/providers/PluginTreeProvider.ts` — Exibe plugins e desempacota o manifesto `installed_plugins.json` do Claude.
-* **Services**: Lógica de negócio desacoplada dos providers:
-   * `src/services/ConfigService.ts` — Resolve e expõe múltiplos caminhos base de ecossistemas paralelos de IA.
-   * `src/services/FileService.ts` — Operações de filesystem.
-   * `src/services/SkillParser.ts` — Parser de `SKILL.md` que extrai frontmatter YAML.
+* **Entrada:** `src/extension.ts` registra os comandos, as listas, os observadores de arquivo e a barra de status.
+* **Listas da barra lateral** (`src/providers/`), uma por seção:
+   * `SkillTreeProvider.ts`: skills do Claude, do Gemini e as que já vêm com o Antigravity.
+   * `McpTreeProvider.ts`: servidores do Gemini, lidos das pastas, e do Claude, lidos de `~/.claude.json` e de
+     `claude mcp list`.
+   * `AgentTreeProvider.ts`: subagentes de cada ecossistema.
+   * `PluginTreeProvider.ts`: plugins, a partir do `installed_plugins.json` do Claude e das pastas do Gemini.
+   * `RoutineTreeProvider.ts`: scripts `.ps1` do ecossistema. Rotinas na nuvem e loops locais aparecem na lista,
+     mas ainda não têm fonte de dados.
+* **Serviços** (`src/services/`): `ConfigService.ts` resolve os caminhos, `FileService.ts` acessa o disco,
+  `SkillParser.ts` lê o cabeçalho do `SKILL.md` e `McpCliService.ts` interpreta a saída de `claude mcp list`.
+* **Painel** (`src/hub/`):
+   * `HubPanel.ts`: recebe o pedido, controla a execução e salva a conversa.
+   * `roteador.ts`: escolhe o modelo no modo Auto.
+   * `provedores.ts`: monta o comando de cada CLI e interpreta a resposta.
+   * `processos.ts`: inicia e encerra o CLI.
+   * `cota.ts` e `conversas.ts`: leem a cota e guardam o histórico.
+
+### 🎨 Parte 2 - Frontend
+
+O Painel de Agentes é uma webview em HTML, CSS e JavaScript puros (`media/hub.html`, `media/hub.css` e
+`media/hub.js`). Abra com `Ctrl+Alt+D` ou pelo ícone na barra da extensão. Ele chama os programas oficiais
+`claude`, `agy` e `codex`, já instalados e com login feito, e não lê arquivo de credencial.
+
+![Painel de Agentes recém-aberto, com os cartões de cota à esquerda e exemplos de pedido no chat](docs/images/painel.png)
+
+- **Missão:** mostra quanto resta de cota e quando renova. Quando não consegue ler, o cartão diz `sem leitura`.
+- **Chat:** no modo Auto, o painel escolhe o modelo e mostra o motivo. No modo Escolher, você define a IA, a conta
+  e o modelo. A conversa fica salva por projeto.
+- **Permissão:** o agente só lê os arquivos, até você ligar `Pode editar arquivos`.
+- **Parar:** encerra o agente e marca a resposta como `Interrompido.`
+
+No modo Auto, as palavras do pedido decidem:
+
+| O pedido fala em | Vai para |
+|---|---|
+| Arquitetura, decisão, investigação, diagnóstico | Claude Opus 5.6 |
+| Todos os arquivos, a pasta inteira, o repositório inteiro | Gemini 4 Neon |
+| Renomear, ortografia, formatação | Claude Haiku 5.5 |
+| Qualquer outra tarefa | Claude Sonnet 5.6 |
+
+Quando a cota acaba, a conversa é mantida e você decide onde continuar. **O painel nunca troca de conta sozinho.**
+
+![Faixa de limite atingido no chat, com botões para continuar em outra conta do Claude, no Gemini ou no Codex](docs/images/cota-esgotada.png)
 
 ### Configurações
 
@@ -65,21 +109,15 @@ A extensão foi desenvolvida em **TypeScript 5.4** usando a **VSCode Extension A
 | `agentSkillManager.gemini.mcpPath` | `~/.gemini/antigravity-cli/mcp/` | Pasta de MCPs locais do Gemini |
 | `agentSkillManager.claude.pluginsConfigPath` | `~/.claude/plugins/installed_plugins.json` | Manifesto de plugins do Claude |
 | `agentSkillManager.gemini.pluginsPath` | `~/.gemini/config/plugins/` | Caminho dos plugins do Gemini |
+| `agentSkillManager.gemini.builtinSkillsPath` | `~/.gemini/antigravity-cli/builtin/skills/` | Skills que já vêm com o Antigravity |
+| `agentSkillManager.showBuiltinSkills` | `true` | Mostra as skills que já vêm com o Antigravity |
+| `agentSkillManager.aiEcosystem.scriptsPath` | `Eco-AIEcosystemControl/scripts`, ao lado da extensão | Pasta dos scripts `.ps1` da lista de rotinas |
+| `agentSkillManager.autoRefresh` | `true` | Atualiza as listas quando os arquivos mudam |
 | `agentSkillManager.contasClaude` | `~/.claude-dev` e `~/.claude-rafael` | Contas do Claude mostradas no painel, cada uma com a própria pasta de configuração |
 
-### Painel
+### Duas contas do Claude
 
-Abra com `Ctrl+Alt+D` ou pelo ícone na barra da extensão. Ele chama os programas oficiais `claude`, `agy` e
-`codex`, já instalados e com login feito, e não lê arquivo de credencial.
-
-- **Missão:** mostra quanto resta de cota e quando renova. Quando não consegue ler, o cartão diz `sem leitura`.
-- **Chat:** no modo Auto, o painel escolhe o modelo e mostra o motivo. No modo Escolher, você define provedor,
-  modelo e conta. A conversa fica salva por projeto.
-- **Permissão:** o agente só lê os arquivos, até você ligar `Pode editar arquivos`.
-- **Cota esgotada:** a conversa é mantida e você decide se continua na outra conta ou no Gemini. O painel nunca
-  troca de conta sozinho.
-
-Para usar duas contas do Claude, faça o login de cada uma na pasta dela:
+Faça o login de cada conta na pasta dela:
 
 ```powershell
 $env:CLAUDE_CONFIG_DIR = "$env:USERPROFILE\.claude-dev"; claude auth login
@@ -98,55 +136,81 @@ exemplo com uma junção do Windows (`mklink /J`).
 
 ## 🔀 Arquitetura da aplicação
 
-A extensão segue o padrão **Provider + Service**. Os `TreeDataProvider`s controlam checkboxes nativos da nova API do VS Code. O `ConfigService` orquestra múltiplos diretórios simultâneos. Watchers com debounce automático protegem contra "glitches" em edições massivas, gerindo FileSystemEvents.
+A barra lateral e o painel são independentes. A barra lateral lê os arquivos que o Claude e o Gemini já guardam no
+disco e mostra cada tipo numa lista. O painel não chama nenhuma API direto: ele abre o CLI de cada provedor como
+processo e repassa a resposta para a tela conforme o texto chega.
+
+![Diagrama da arquitetura: o disco alimenta os serviços e as cinco listas; o painel fala com os CLIs claude, agy e codex](docs/images/arquitetura.png)
+
+No chat, o pedido passa pela escolha do modelo e pela conferência da cota antes de chegar ao CLI. Se o limite
+aparecer antes ou durante a execução, o painel para e oferece os outros destinos. O histórico vai junto com a
+escolha, para a conversa continuar de onde parou.
+
+![Diagrama do fluxo do chat: pedido, escolha do modelo, conferência da cota, CLI e resposta, com desvio para os botões de continuação](docs/images/fluxo-chat.png)
+
+Os dois diagramas são gerados por `docs/images/gerar_diagramas.py`, que lê os modelos e o total de listas direto do
+código. O script usa a minha skill `diagram-forge`, que não vem neste repositório.
 
 ## 📁 Estrutura do projeto
 
 ```
-Project-AgentSkillManagerVSCodeExtension/
+Eco-AgentSkillManager/
 ├── src/
-│   ├── extension.ts              # Entry point — registro de comandos e providers
-│   ├── hub/                      # Painel: cota, roteador, provedores, processos e conversas
-│   ├── models/
-│   │   └── types.ts              # Interfaces e tipo 'Ecosystem'
-│   ├── providers/
-│   │   ├── SkillTreeProvider.ts  # Tree view de skills (suporta checkboxes)
-│   │   ├── McpTreeProvider.ts    # Tree view de MCP servers
-│   │   └── PluginTreeProvider.ts # Tree view de plugins
-│   └── services/
-│       ├── ConfigService.ts      # Resolução de caminhos dual-ecosystem
-│       ├── FileService.ts        # Operações de filesystem
-│       └── SkillParser.ts        # Parser de SKILL.md
-├── media/                        # Tela do painel (HTML, CSS e JS)
-├── test/                         # Testes de aceite e de regressão (npm test)
-├── resources/
-│   └── icon.svg                  # Ícone da Activity Bar
-├── package.json                  # Manifest da extensão VSCode
+│   ├── extension.ts    # Entrada: comandos, listas, observadores e barra de status
+│   ├── hub/            # Painel: cota, roteador, provedores, processos e conversas
+│   ├── models/         # Tipos compartilhados
+│   ├── providers/      # Uma lista da barra lateral por arquivo
+│   └── services/       # Caminhos, disco, SKILL.md, ícones e claude mcp list
+├── media/              # Tela do painel (HTML, CSS e JS)
+├── resources/          # Ícones
+├── test/
+│   ├── aceite/         # Critérios de aceite do painel
+│   ├── regressao/      # Defeitos já corrigidos
+│   └── preview/        # Tela do painel aberta no navegador, com dados falsos
+├── docs/
+│   └── images/         # Prints, diagramas e o gerador dos diagramas
+├── esbuild.js          # Empacotamento
+├── package.json        # Manifesto da extensão
 └── README.md
 ```
 
 ## 📌 Como executar o projeto
 
-1. **Clone o repositório:**
-   ```bash
-   git clone https://github.com/rafael-torres-nantes/Project-AgentSkillManagerVSCodeExtension.git
-   ```
+**Antes de começar:** Node.js, VS Code 1.85 ou mais novo e, para usar o painel, pelo menos um dos CLIs (`claude`,
+`agy` ou `codex`) instalado e com login feito. A barra lateral funciona sem eles.
 
-2. **Instale as dependências:**
+1. **Clone o repositório e instale as dependências:**
    ```bash
-   cd Project-AgentSkillManagerVSCodeExtension
+   git clone https://github.com/rafael-torres-nantes/Eco-AgentSkillManager.git
+   cd Eco-AgentSkillManager
    npm install
    ```
 
-3. **Compile o projeto:**
+2. **Gere o pacote e instale no VS Code:**
    ```bash
-   npm run compile
+   npx @vscode/vsce package --no-dependencies
+   code --install-extension agent-skill-manager-0.1.0.vsix --force
    ```
 
-4. **Teste no VSCode:**
-   Abra o projeto no VSCode e pressione `F5` para iniciar o Extension Development Host.
+3. **Abra a extensão:** clique no ícone dela na barra de atividades ou use `Ctrl+Alt+D` para ir direto ao painel.
+
+Para desenvolver, abra a pasta no VS Code e pressione `F5`: uma segunda janela abre com a extensão carregada.
+Antes de enviar uma mudança:
+
+```bash
+npm run compile
+npm run lint
+npm test
+```
 
 ## 🕵️ Dificuldades Encontradas
 
-- **Checkboxes Glitches:** Renomear arquivos acionava File Watchers repetidas vezes, quebrando a leitura da árvore; foi solucionado adicionando Debounce e Promise Locks em `loadAllSkills`.
-- **Múltiplos formatos MCP:** O Gemini lê os schemas de ferramentas locais, o Claude empacota tudo num registro no seu próprio global dotfile. Foi preciso instanciar _parsers_ variados.
+- **Listas zeradas durante a carga:** o próprio `claude` regrava `~/.claude.json`, o que disparava uma nova leitura
+  no meio da anterior e deixava a barra de status em zero. Agora cada lista é montada à parte e trocada inteira no
+  fim, com uma espera curta entre eventos.
+- **Dois formatos de MCP:** o Gemini guarda um schema por ferramenta em pastas, e o Claude junta tudo num arquivo só.
+  Cada um tem a própria leitura, e os conectores remotos do Claude só aparecem em `claude mcp list`.
+- **Três CLIs, três formatos de resposta:** cada programa envia o texto, os erros e o aviso de limite de um jeito.
+  `provedores.ts` converte tudo para os mesmos eventos, e o painel não precisa saber quem respondeu.
+- **Conversa presa à conta:** o Claude só retoma uma sessão na pasta e na conta em que ela nasceu. Por isso, a troca
+  de conta leva o histórico no pedido ou usa a subpasta `projects` compartilhada.
