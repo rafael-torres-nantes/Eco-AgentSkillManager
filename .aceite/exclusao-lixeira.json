@@ -1,0 +1,52 @@
+{
+  "tarefa": "Excluir skill manda para a Lixeira",
+  "testes": [
+    "test/aceite/lixeira.test.mjs"
+  ],
+  "criterios": [
+    {
+      "id": "C1",
+      "descricao": "Skill excluída vai para a Lixeira",
+      "entrada": "excluir a skill 'teste-lixeira'",
+      "saida": "a pasta sai da lista e aparece na Lixeira, com o SKILL.md dentro",
+      "prova": "node --test --test-name-pattern=C1 test/aceite/lixeira.test.mjs",
+      "passes": true
+    },
+    {
+      "id": "C2",
+      "descricao": "Sem Lixeira, nada é apagado",
+      "entrada": "a Lixeira recusa a pasta (ex.: disco de rede)",
+      "saida": "erro na tela e a pasta continua no lugar",
+      "erro": true,
+      "prova": "node --test --test-name-pattern=C2 test/aceite/lixeira.test.mjs",
+      "passes": true
+    },
+    {
+      "id": "C3",
+      "descricao": "Excluir um atalho não toca na pasta original",
+      "entrada": "skill que é junção para outra pasta",
+      "saida": "só o atalho sai; o conteúdo original fica",
+      "prova": "node --test --test-name-pattern=C3 test/aceite/lixeira.test.mjs",
+      "passes": true
+    },
+    {
+      "id": "C4",
+      "descricao": "A confirmação avisa para onde vai",
+      "entrada": "clicar em Delete Skill",
+      "saida": "a pergunta diz que a pasta vai para a Lixeira",
+      "prova": "node --test --test-name-pattern=C4 test/aceite/lixeira.test.mjs",
+      "passes": true
+    }
+  ],
+  "historico": [
+    {
+      "quando": "2026-12-30T00:07:34.540Z",
+      "acao": "travado"
+    },
+    {
+      "quando": "2026-12-30T00:12:06.289Z",
+      "acao": "validado",
+      "motivo": "4 de 4"
+    }
+  ]
+}

@@ -258,7 +258,7 @@ export function activate(context: vscode.ExtensionContext) {
 
       const data = item.skillData;
       const confirm = await vscode.window.showWarningMessage(
-        `Tem certeza que deseja deletar a skill "${data.metadata.name}"?\n\nIsto removerá toda a pasta: ${data.dirPath}`,
+        `Tem certeza que deseja deletar a skill "${data.metadata.name}"?\n\nA pasta inteira vai para a Lixeira: ${data.dirPath}`,
         { modal: true },
         'Sim, deletar'
       );
@@ -268,7 +268,7 @@ export function activate(context: vscode.ExtensionContext) {
       try {
         await FileService.delete(data.dirPath);
         skillProvider.refresh();
-        vscode.window.showInformationMessage(`Skill "${data.metadata.name}" deletada`);
+        vscode.window.showInformationMessage(`Skill "${data.metadata.name}" enviada para a Lixeira`);
       } catch (err) {
         vscode.window.showErrorMessage(`Erro ao deletar skill: ${err}`);
       }

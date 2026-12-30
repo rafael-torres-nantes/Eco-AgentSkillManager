@@ -41,3 +41,6 @@ npm-debug.log*
 
 # Relatórios de despacho
 .dispatch/
+
+# Página de visão geral, leitura local
+artifact/

@@ -34,8 +34,8 @@ conta. À direita, um pedido que o modo Auto mandou para o Gemini. Os e-mails fo
 - 🗂️ **Barra lateral:** cinco listas (Skills, MCP Servers, Agents, Plugins e Routines & Loops), separadas por
   ecossistema.
 - 🔄 **Ligar e desligar skills:** uma caixa de seleção renomeia `SKILL.md` para `SKILL.md.disabled` e vice-versa.
-- ➕ **Criar e excluir skills:** a criação pergunta o ecossistema. A exclusão pede confirmação e apaga a pasta em
-  definitivo, sem passar pela Lixeira.
+- ➕ **Criar e excluir skills:** a criação pergunta o ecossistema. A exclusão pede confirmação e manda a
+  pasta para a Lixeira.
 - 🔍 **Busca rápida:** encontra uma skill pelo nome.
 - 📄 **Abrir e copiar:** abre o `SKILL.md`, o `plugin.json` e o schema das ferramentas MCP, que também pode ser copiado.
 - 🚀 **Terminais prontos:** inicia o `claude` ou o `agy` num terminal com um clique.

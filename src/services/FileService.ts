@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import * as vscode from 'vscode';
 
 /**
  * Utilitários para operações de filesystem síncronas e assíncronas.
@@ -105,15 +106,10 @@ export class FileService {
   }
 
   /**
-   * Deleta um arquivo ou diretório recursivamente.
+   * Move um arquivo ou diretório para a Lixeira. Se a Lixeira recusar, lança erro e nada é apagado.
    */
   static async delete(targetPath: string): Promise<void> {
-    const stat = await fs.promises.stat(targetPath);
-    if (stat.isDirectory()) {
-      await fs.promises.rm(targetPath, { recursive: true, force: true });
-    } else {
-      await fs.promises.unlink(targetPath);
-    }
+    await vscode.workspace.fs.delete(vscode.Uri.file(targetPath), { recursive: true, useTrash: true });
   }
 
   /**
